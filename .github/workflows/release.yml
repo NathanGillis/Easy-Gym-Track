@@ -1,0 +1,26 @@
+name: Release download
+
+# Push a tag like v1.0.0 to publish a downloadable zip of the app on the Releases page.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package app
+        run: |
+          mkdir -p dist
+          cp -r app easy-gym-track
+          cp README.md easy-gym-track/
+          zip -r dist/easy-gym-track.zip easy-gym-track
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/easy-gym-track.zip
+          generate_release_notes: true
