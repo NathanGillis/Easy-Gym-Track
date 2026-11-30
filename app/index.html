@@ -132,9 +132,11 @@ body.wkmode main{position:fixed;inset:0;max-width:560px;margin:0 auto;padding:ca
 .nextb small{font-size:13px;font-weight:600;opacity:.85}
 .wname{font-size:clamp(28px,8.5vw,40px);line-height:1.02;margin:6px 0 4px}
 .setline{font:700 20px/1.2 "Barlow Condensed",sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-.target{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}
-.target .card{padding:10px 12px}
-.target .big{font-size:34px;line-height:1}
+.target{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:10px;margin-top:10px}
+.target .card{padding:10px 12px;min-width:0}
+.target .big{font-size:34px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.target .prev .big{font-size:clamp(26px,7.6vw,34px);margin:2px 0}
+.target .big small{font-size:.5em;color:var(--mute);font-weight:600}
 .lab{font-size:13px;color:var(--mute);font-weight:600}
 .notes{background:var(--card2);border-radius:14px;padding:12px 14px;font-size:15px;white-space:pre-wrap}
 .inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -725,10 +727,28 @@ function progHtml(steps,i){
    2. otherwise: the heaviest set the last time you did this exercise (the same program day first, then anywhere)
    3. no history: the CSV weight */
 const wNum=e=>e&&!e.bw&&isNum(e.weight);
-function heaviestLast(name,s){
+// The heaviest set (entry + its session) the last time you did this exercise; the same program day first.
+function heaviestLastSet(name,s){
   const k=exKey(name),has=x=>x.key!==s.key&&entries(x).some(e=>exKey(e.ex)===k&&wNum(e));
   const list=sessList(),pick=list.find(x=>has(x)&&x.prog===s.prog&&x.day===s.day)||list.find(has);
-  return pick?Math.max(...entries(pick).filter(e=>exKey(e.ex)===k&&wNum(e)).map(e=>Number(e.weight))):null;
+  if(!pick)return null;
+  const e=entries(pick).filter(e=>exKey(e.ex)===k&&wNum(e)).reduce((a,b)=>Number(b.weight)>Number(a.weight)?b:a);
+  return {e,s:pick};
+}
+const heaviestLast=(name,s)=>{const h=heaviestLastSet(name,s);return h?Number(h.e.weight):null};
+/* The "Previous set" card: the set your starting weight comes from.
+   Mid-exercise that's the set before this one today; otherwise the heaviest set last time. */
+function prevSetInfo(r,set,s){
+  const k=exKey(r.ex),short=d=>pkey(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  for(let n=set-1;n>=1;n--){const e=s.log[k+'#'+n];if(e)return {e,when:'Today'}}
+  const h=heaviestLastSet(r.ex,s);if(h)return {e:h.e,when:short(h.s.date)};
+  const l=lastSession(r.ex,s.key);if(l)return {e:l.e[l.e.length-1],when:short(l.s.date)};
+  return null;
+}
+function prevSetHtml(pv){
+  if(!pv)return `<div class="lab">Previous set</div><div class="big">—</div><div class="lab">No history yet</div>`;
+  const e=pv.e,w=e.bw?'BW':isNum(e.weight)?esc(fmtW(e.weight))+`<small> ${unit()}</small>`:'—';
+  return `<div class="lab">Previous set</div><div class="big">${w}<small> × </small>${e.drop?'DS':esc(e.reps??'–')}</div><div class="lab">Set ${e.set} · ${esc(pv.when)}</div>`;
 }
 function startWeight(r,set,s){
   const k=exKey(r.ex);
@@ -740,7 +760,6 @@ function vWorkout(){
   const lk=exKey(r.ex)+'#'+st.set,logged=s.log[lk];
   const last=lastSession(r.ex,s.key);
   const lastSet=last&&(last.e.find(e=>e.set===st.set)||last.e[last.e.length-1]);
-  const prevW=prevWeight(r.ex,st.set,s.key);
   const earlier=s.log[exKey(r.ex)+'#'+(st.set-1)];
   // Starting reps: logged for this set > this exercise's history (same set number first) > earlier set today > CSV target.
   const reps=logged?.reps??prevReps(r.ex,st.set,s.key)??earlier?.reps??firstNum(r.reps)??'';
@@ -763,7 +782,7 @@ function vWorkout(){
   ${st.ss?`<span class="chip acc" style="align-self:flex-start">Superset ${esc(st.ss)} · ${esc(st.tag)}${partner?' · with '+esc(partner):''}</span>`:''}
   <h1 class="wname">${esc(r.ex)}</h1>
   <div class="setline">Set ${st.set} of ${r.sets}${isFail(r.reps)?'<span class="faill"> - To failure</span>':''}<span class="dropl${flash?' flash':''}" id="dropLbl"${drop?'':' hidden'}> - Dropset</span></div>
-  <div class="target"><div class="card"><div class="lab">Target reps</div><div class="big"><span class="nods">${isFail(r.reps)?'Failure':esc(r.reps||'—')}</span><span class="isds">DS</span></div></div><div class="card"><div class="lab">Previous weight</div><div class="big">${prevW==='BW'?'BW':prevW!=null?esc(fmtW(prevW))+`<span style="font-size:18px"> ${u}</span>`:'—'}</div></div></div>
+  <div class="target"><div class="card"><div class="lab">Target reps</div><div class="big"><span class="nods">${isFail(r.reps)?'Failure':esc(r.reps||'—')}</span><span class="isds">DS</span></div></div><div class="card prev">${prevSetHtml(prevSetInfo(r,st.set,s))}</div></div>
   <div class="wscroll">${r.notes?`<div class="notes">${esc(r.notes)}</div>`:''}${lastHtml?`<div style="margin-top:10px">${lastHtml}</div>`:''}</div>
   <div class="wbot">
     <div class="row tools"><button class="link" data-a="skip">Skip set</button><span class="spacer"></span><button class="tog${flash?' flash':''}" id="dropBtn" data-a="drop" aria-pressed="${drop}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14M6 12l6 6 6-6"/></svg>Drop set</button><button class="tog" id="bwBtn" data-a="bw" aria-pressed="${bw}" aria-label="Bodyweight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M5 10h14M12 10v5M9 21l3-6 3 6"/></svg>BW</button><button class="tog" data-a="plates" aria-pressed="${pOn}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 12h20M6 6v12M18 6v12M9 8v8M15 8v8"/></svg>Plates</button></div>
@@ -1246,7 +1265,7 @@ function onBack(){
 
 /* ---------- updates ----------
    The only time the app goes online: when you tap "Check for updates" it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.6.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.7.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
