@@ -49,7 +49,9 @@ Install it so it works offline and opens full-screen:
 - Import a program from CSV: exercise, day, sets, reps, weight, rest, superset, notes, and how many weeks it repeats
 - Run several programs at once: name each one and pick its start date when you import it; rename, change the start date, export or delete it later. Deleting a program keeps its workout history
 - Today shows only programs that are running. Programs move to Archived when their last week ends, or when you end one early; restart any archived program from today
-- History shows each day's logged workouts and the workouts that were planned (marked Planned or Missed)
+- History shows each day's logged workouts and the workouts that were planned (marked Planned or Missed). Log a missed workout from History, or resume one you left
+- Leave a workout any time and resume from the same set later; the summary button shows every set and lets you jump to one
+- Add a single exercise to a day's workout without changing the program, or quick-log cardio (treadmill, elliptical, stair climber, bike, rower) with a time; cardio is saved as done
 - Programs tab has a full CSV template you can copy or save as a file
 - Opens on today's workout for the current program week
 - Set-by-set logging with notes, target reps and your previous weight (used as the starting weight)
