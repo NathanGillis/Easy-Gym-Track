@@ -16,7 +16,7 @@ The Android app is the same app packaged as a native APK. It runs fully offline:
 
 **Install:** download `EasyGymTrack-<version>.apk` from the [Releases](https://github.com/NathanGillis/Easy-Gym-Track/releases) page on your phone and tap it (or copy it over from a computer). Allow "Install unknown apps" for your file manager when asked.
 
-**Update:** in the app, go to Programs → **Check for updates** (bottom of the page). If a newer release is out, **Download** opens the APK in your browser; tap the finished download and choose **Update**. Your data stays. This check is the only time the app goes online.
+**Update:** when you open the app it checks GitHub for a newer release and asks if you want it. Tap **Update now** to open the APK in your browser, then tap the finished download and choose **Update**. Your data stays. You can also pick **Later** or **Skip this version**, check by hand in the **Settings** tab → **Check for updates**, or switch off the check on launch there. The update check is the only time the app goes online.
 Or over USB with debugging on: `adb install -r dist/EasyGymTrack-<version>.apk`.
 
 iOS isn't packaged. On iPhone, use the web version below.
@@ -66,7 +66,8 @@ Install it so it works offline and opens full-screen:
 - Export your workout history and program as CSV, and restore history from CSV
 - Drop sets: mark any set as a drop set, or set the last set as one from the CSV
 - Light and dark mode (match phone, or force either), lb or kg
-- Colour themes: pick green, blue, teal, purple, pink, red or graphite from Settings
+- Colour themes: 28 colours (Settings → Colour → Change), each tinting the app in light and dark mode
+- Settings tab: appearance, colour, units, backup/restore, erase history and update check
 - Workout options (⋯ next to Next): swap with the next exercise when a machine is busy, or flip which superset exercise goes first; saved for that workout
 - Edit a logged workout from History to fix reps or weight
 

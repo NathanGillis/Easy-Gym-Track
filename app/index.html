@@ -29,15 +29,11 @@
 --bg:light-dark(#eef3ee,#0e1411);--card:light-dark(#ffffff,#18201b);--card2:light-dark(#e1eae2,#223027);
 --ink:light-dark(#16171a,#f2efe9);--mute:light-dark(#5f6168,#a4a6ad);--line:light-dark(#d3ddd4,#2b3a31);
 --acc:#15803d;--acc-txt:light-dark(#15803d,#4ade80);--drop:light-dark(#c2410c,#fb923c);--acc-ink:#fff;--plate:light-dark(#0f1f16,#08100b);--ok:light-dark(#16171a,#f2efe9)}
-:root[data-accent=blue]{--acc:#1d4ed8;--acc-ink:#fff;--acc-txt:light-dark(#1d4ed8,#60a5fa);--bg:light-dark(#eef2f8,#0e1218);--card:light-dark(#ffffff,#171e28);--card2:light-dark(#e0e7f3,#212b38);--line:light-dark(#d3dbea,#2a3647)}
-:root[data-accent=red]{--acc:#c62828;--acc-ink:#fff;--acc-txt:light-dark(#b91c1c,#f87171);--bg:light-dark(#f7eeee,#150e0e);--card:light-dark(#ffffff,#201717);--card2:light-dark(#f0e1e1,#2e2121);--line:light-dark(#e6d3d3,#3b2b2b)}
-:root[data-accent=purple]{--acc:#6d28d9;--acc-ink:#fff;--acc-txt:light-dark(#6d28d9,#a78bfa);--bg:light-dark(#f2eef8,#110e18);--card:light-dark(#ffffff,#1b1724);--card2:light-dark(#e7e0f3,#262033);--line:light-dark(#dcd3ea,#332a44)}
-:root[data-accent=teal]{--acc:#0f766e;--acc-ink:#fff;--acc-txt:light-dark(#0f766e,#2dd4bf);--bg:light-dark(#ecf5f4,#0c1514);--card:light-dark(#ffffff,#151f1e);--card2:light-dark(#dcebe9,#1e2c2a);--line:light-dark(#cfe0dd,#273a37)}
-:root[data-accent=pink]{--acc:#be185d;--acc-ink:#fff;--acc-txt:light-dark(#be185d,#f472b6);--bg:light-dark(#f8eef3,#170e12);--card:light-dark(#ffffff,#22171c);--card2:light-dark(#f1e0e9,#301f27);--line:light-dark(#e8d2de,#3e2a34)}
-:root[data-accent=graphite]{--acc:light-dark(#27272a,#e4e4e7);--acc-ink:light-dark(#fff,#111113);--acc-txt:light-dark(#27272a,#d4d4d8);--bg:light-dark(#f1f1f2,#0f0f10);--card:light-dark(#ffffff,#19191b);--card2:light-dark(#e4e4e7,#242427);--line:light-dark(#d6d6da,#303034)}
-.swatches{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-.sw{aspect-ratio:1;min-height:40px;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center;color:#fff}
-.sw svg{width:20px;height:20px;opacity:0}.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}.sw[aria-pressed=true] svg{opacity:1}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:12px 8px}
+.swb{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mute);min-height:44px}
+.sw{width:48px;height:48px;border-radius:14px;border:2px solid var(--line);display:grid;place-items:center}
+.sw svg{width:22px;height:22px;opacity:0}.swb[aria-pressed=true] .sw{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg) inset}.swb[aria-pressed=true] .sw svg{opacity:1}.swb[aria-pressed=true]{color:var(--ink)}
+.cursw{width:32px;height:32px;border-radius:10px;border:2px solid var(--line);flex:none}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -261,7 +257,7 @@ pre{overflow-x:auto;background:var(--card2);padding:10px;border-radius:10px;font
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><svg viewBox="0 0 52 28" aria-hidden="true"><rect x="0" y="12" width="52" height="4" rx="2" fill="currentColor"/><rect x="6" y="2" width="6" height="24" rx="2" style="fill:var(--acc)"/><rect x="40" y="2" width="6" height="24" rx="2" style="fill:var(--acc)"/><rect x="13" y="6" width="3" height="16" rx="1" fill="currentColor"/><rect x="36" y="6" width="3" height="16" rx="1" fill="currentColor"/></svg>Easy Gym Track</div>
+    <div class="brand"><svg viewBox="0 0 52 28" aria-hidden="true"><rect x="0" y="12" width="52" height="4" rx="2" fill="currentColor"/><rect x="13" y="2" width="6" height="24" rx="2" style="fill:var(--acc)"/><rect x="33" y="2" width="6" height="24" rx="2" style="fill:var(--acc)"/><rect x="8" y="6" width="3" height="16" rx="1" fill="currentColor"/><rect x="41" y="6" width="3" height="16" rx="1" fill="currentColor"/></svg>Easy Gym Track</div>
     <span class="sync" id="sync">On this device only</span>
   </header>
   <main id="view"></main>
@@ -270,6 +266,7 @@ pre{overflow-x:auto;background:var(--card2);padding:10px;border-radius:10px;font
     <button data-a="tab" data-v="today" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12h20M5 7v10M19 7v10M8 9v6M16 9v6"/></svg>Today</button>
     <button data-a="tab" data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>History</button>
     <button data-a="tab" data-v="program"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Programs</button>
+    <button data-a="tab" data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
   </nav>
 </div>
 
@@ -680,13 +677,13 @@ function render(){
   document.body.classList.toggle('focus',S.view==='workout'||S.view==='done');
   document.body.classList.toggle('wkmode',S.view==='workout');
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===(S.view==='edit'?'program':S.view))));
-  const v={today:vToday,workout:vWorkout,done:vDone,history:vHistory,program:vProgram,edit:vEdit}[S.view]();
+  const v={today:vToday,workout:vWorkout,done:vDone,history:vHistory,program:vProgram,edit:vEdit,settings:vSettings}[S.view]();
   $('#view').innerHTML=v.html;if(S.view!==render.last){$('#toast').hidden=true;render.last=S.view}
   $('#dock').hidden=!v.dock;$('#dockIn').innerHTML=v.dock||'';document.body.classList.toggle('hasdock',!!v.dock);
   if(v.after)v.after();
   const awake=S.view==='workout';if(awake!==render.awake){render.awake=awake;stayAwake(awake)}
 }
-const EMPTY=`<div class="card empty stack"><svg viewBox="0 0 150 70" aria-hidden="true"><rect x="0" y="32" width="150" height="6" rx="3" fill="currentColor" opacity=".8"/><rect x="18" y="6" width="16" height="58" rx="4" style="fill:var(--acc)"/><rect x="116" y="6" width="16" height="58" rx="4" style="fill:var(--acc)"/><rect x="36" y="16" width="8" height="38" rx="3" fill="currentColor"/><rect x="106" y="16" width="8" height="38" rx="3" fill="currentColor"/></svg><h2>Load your program</h2><p class="mute">Import a CSV with each exercise, its day, sets, reps, rest and notes. Or try the sample to see how it works.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><label class="btn pri file">Import CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel" data-a="file"></label><button class="btn" data-a="sample">Try the sample</button></div></div>`;
+const EMPTY=`<div class="card empty stack"><svg viewBox="0 0 150 70" aria-hidden="true"><rect x="0" y="32" width="150" height="6" rx="3" fill="currentColor" opacity=".8"/><rect x="36" y="6" width="16" height="58" rx="4" style="fill:var(--acc)"/><rect x="98" y="6" width="16" height="58" rx="4" style="fill:var(--acc)"/><rect x="24" y="16" width="8" height="38" rx="3" fill="currentColor"/><rect x="118" y="16" width="8" height="38" rx="3" fill="currentColor"/></svg><h2>Load your program</h2><p class="mute">Import a CSV with each exercise, its day, sets, reps, rest and notes. Or try the sample to see how it works.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><label class="btn pri file">Import CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel" data-a="file"></label><button class="btn" data-a="sample">Try the sample</button></div></div>`;
 
 function vToday(){
   const P=curProg();
@@ -1166,6 +1163,29 @@ function saveRow(k){
   }
   progWeeks(P);saveMeta();closeSheet();S.editDay=day;render();toast(old?'Saved':`Added ${ex}`);
 }
+function vSettings(){
+  const ac=accentOf(S.settings.accent);
+  return {html:`<h1 style="margin:10px 0 14px">Settings</h1>
+  <div class="card stack"><h2>Look</h2>
+   <div class="row"><label for="theme" style="flex:1;font-weight:600">Appearance</label><select id="theme" data-a="theme"><option value="system"${(S.settings.theme||'system')==='system'?' selected':''}>Match phone</option><option value="light"${S.settings.theme==='light'?' selected':''}>Light</option><option value="dark"${S.settings.theme==='dark'?' selected':''}>Dark</option></select></div>
+   <div class="row"><span style="flex:1;font-weight:600">Colour</span><span class="cursw" style="background:${ac[2]}"></span><span style="font-weight:600">${esc(ac[1])}</span><button class="btn" data-a="colours">Change</button></div>
+   <div class="row"><label for="units" style="flex:1;font-weight:600">Weight units</label><select id="units" data-a="units"><option value="lb"${unit()==='lb'?' selected':''}>Pounds (lb)</option><option value="kg"${unit()==='kg'?' selected':''}>Kilograms (kg)</option></select></div></div>
+  <div class="card stack" style="margin-top:14px"><h2>Your data</h2><p class="mute small">Everything is stored on this device only. Nothing is uploaded anywhere. Export a CSV now and then as a backup, or to move to a new phone.</p>
+   <button class="btn pri block" data-a="exphist">Export workout history (CSV)</button>
+   <label class="btn ghost block file">Restore history from CSV<input type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel" data-a="histfile"></label>
+   <div id="histmsg"></div>
+   <button class="btn ghost block" data-a="wipe">${S.armed==='wipe'?'Tap again to erase all history':'Erase workout history'}</button></div>
+  <div class="card stack" style="margin-top:14px"><div class="row"><h2 style="flex:1;margin:0">Updates</h2>${NATIVE?`<span class="chip">Version ${esc(appVer)}</span>`:''}</div>
+   <p class="mute small">Checks GitHub for a newer release. This is the only time the app goes online.</p>
+   ${NATIVE?`<label class="chk"><input type="checkbox" data-a="autoupd"${S.settings.autoUpd===false?'':' checked'}> Check for updates when the app opens</label>`:''}
+   <button class="btn block" data-a="updchk">Check for updates</button><div id="updMsg"></div></div>`};
+}
+function colourSheet(){
+  const cur=accentOf(S.settings.accent)[0];
+  sheet(`<h2>App colour</h2><p class="mute small" style="margin-bottom:14px">Tap a colour to try it. Works in light and dark mode.</p>
+    <div class="swatches" role="group" aria-label="App colour">${ACCENTS.map(([k,n,c])=>`<button class="swb" data-a="accent" data-v="${k}" aria-pressed="${cur===k}"><span class="sw" style="background:${c};color:${k==='graphite'?'#fff':inkFor(c)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>${n}</button>`).join('')}</div>
+    <button class="btn pri block" style="margin-top:16px" data-a="closesheet">Done</button>`);
+}
 function vProgram(){
   const ps=progList(),by=k=>ps.filter(P=>statusOf(P)===k);
   const act=by('active'),up=by('upcoming'),arc=by('archived');
@@ -1192,19 +1212,7 @@ function vProgram(){
    <tr><td><code>plates</code></td><td><code>yes</code> to open the plate calculator for this exercise by default. Your own toggle in the app wins after that</td></tr>
    <tr><td><code>dropset</code></td><td><code>yes</code> makes the last set a drop set</td></tr></table>
    <pre id="tpl">${esc(TEMPLATE.split('\n').slice(0,5).join('\n'))}\n…</pre>
-   <div class="row"><button class="btn" style="flex:1" data-a="copytpl">Copy full template</button><button class="btn ghost" style="flex:1" data-a="savetpl">Save template</button></div></div>
-  <div class="card stack" style="margin-top:14px"><h2>Your data</h2><p class="mute small">Everything is stored on this device only. Nothing is uploaded anywhere. Export a CSV now and then as a backup, or to move to a new phone.</p>
-   <button class="btn pri block" data-a="exphist">Export workout history (CSV)</button>
-   <label class="btn ghost block file">Restore history from CSV<input type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel" data-a="histfile"></label>
-   <div id="histmsg"></div></div>
-  <div class="card stack" style="margin-top:14px"><h2>Settings</h2>
-   <div class="row"><label for="theme" style="flex:1;font-weight:600">Appearance</label><select id="theme" data-a="theme"><option value="system"${(S.settings.theme||'system')==='system'?' selected':''}>Match phone</option><option value="light"${S.settings.theme==='light'?' selected':''}>Light</option><option value="dark"${S.settings.theme==='dark'?' selected':''}>Dark</option></select></div>
-   <div><div style="font-weight:600;margin-bottom:8px">Colour</div><div class="swatches" role="group" aria-label="App colour">${ACCENTS.map(([k,n,c])=>`<button class="sw" data-a="accent" data-v="${k}" aria-pressed="${(S.settings.accent||'green')===k}" aria-label="${n}" title="${n}" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>`).join('')}</div></div>
-   <div class="row"><label for="units" style="flex:1;font-weight:600">Weight units</label><select id="units" data-a="units"><option value="lb"${unit()==='lb'?' selected':''}>Pounds (lb)</option><option value="kg"${unit()==='kg'?' selected':''}>Kilograms (kg)</option></select></div>
-   <button class="btn ghost block" data-a="wipe">${S.armed==='wipe'?'Tap again to erase all history':'Erase workout history'}</button></div>
-  <div class="card stack" style="margin-top:14px"><div class="row"><h2 style="flex:1;margin:0">Updates</h2>${NATIVE?`<span class="chip">Version ${esc(appVer)}</span>`:''}</div>
-   <p class="mute small">Checks GitHub for a newer release. This is the only time the app goes online.</p>
-   <button class="btn block" data-a="updchk">Check for updates</button><div id="updMsg"></div></div>`};
+   <div class="row"><button class="btn" style="flex:1" data-a="copytpl">Copy full template</button><button class="btn ghost" style="flex:1" data-a="savetpl">Save template</button></div></div>`};
 }
 function doImport(text,name){
   try{
@@ -1256,9 +1264,11 @@ document.addEventListener('click',e=>{
     case 'wopts':optsSheet();break;
     case 'wswap':swapNext();break;
     case 'wflip':flipSuperset();break;
-    case 'accent':S.settings.accent=v;saveMeta();applyTheme();document.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));break;
+    case 'accent':S.settings.accent=v;saveMeta();applyTheme();document.querySelectorAll('.swb').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();break;
+    case 'colours':colourSheet();break;
     case 'updchk':checkUpdate();break;
-    case 'upddl':if(S.update?.apk)openExternal(S.update.apk);break;
+    case 'upddl':if(S.update?.apk){closeSheet();openExternal(S.update.apk)}break;
+    case 'updskip':S.settings.skipVer=v;saveMeta();closeSheet();toast(`Skipped ${v} · check any time in Settings`);break;
     case 'updpage':if(S.update?.page)openExternal(S.update.page);break;
     case 'edit':{const P=S.programs[v];if(!P)break;S.editId=v;const t=dow(today());S.editDay=P.rows.some(r=>r.day===t)?t:(P.rows[0]?.day??0);S.view='edit';render();scrollTo(0,0);break}
     case 'edone':S.view='program';render();scrollTo(0,0);break;
@@ -1329,6 +1339,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.a==='etitle'){const P=S.programs[S.editId];if(P){const v=t.value.trim();P.rows.filter(r=>r.day===S.editDay).forEach((r,i)=>r.title=i?'':v);saveMeta();toast('Workout name saved')}}
   if(t.dataset.a==='units'){S.settings.units=t.value;saveMeta();render()}
   if(t.dataset.a==='theme'){S.settings.theme=t.value;saveMeta();applyTheme()}
+  if(t.dataset.a==='autoupd'){S.settings.autoUpd=t.checked;saveMeta()}
   if(t.dataset.a==='pstart'&&t.value&&S.programs[t.dataset.v]){S.programs[t.dataset.v].startDate=t.value;pickProg();saveMeta();render();toast('Start date saved')}
   if(t.dataset.a==='pname'&&S.programs[t.dataset.v]){const P=S.programs[t.dataset.v],n=t.value.trim();if(!n){t.value=P.name;return}
     P.name=n;Object.values(S.sessions).forEach(x=>{if(x.prog===P.id)x.program=n});LS.set('sessions',S.sessions);saveMeta();toast('Renamed')}
@@ -1344,12 +1355,36 @@ document.addEventListener('keydown',e=>{
 
 /* Appearance: follow the phone, or force light/dark. Also sets the Android status-bar icon colour. */
 const darkMQ=window.matchMedia('(prefers-color-scheme: dark)');
-// Colour swatches: [key, name, swatch colour]. Green is the original look.
-const ACCENTS=[['green','Green','#15803d'],['blue','Blue','#1d4ed8'],['teal','Teal','#0f766e'],['purple','Purple','#6d28d9'],['pink','Pink','#be185d'],['red','Red','#c62828'],['graphite','Graphite','linear-gradient(135deg,#27272a 50%,#e4e4e7 50%)']];
+/* Colour themes: [key, name, accent]. Each accent also tints the backgrounds (light and dark) with its hue.
+   Green is the original look and uses the stylesheet's own values. */
+const ACCENTS=[['green','Green','#15803d'],['emerald','Emerald','#047857'],['mint','Mint','#10b981'],['lime','Lime','#65a30d'],['olive','Olive','#6b7a1a'],
+  ['teal','Teal','#0f766e'],['cyan','Cyan','#0891b2'],['sky','Sky','#0284c7'],['blue','Blue','#1d4ed8'],['navy','Navy','#1e3a8a'],
+  ['indigo','Indigo','#4338ca'],['violet','Violet','#7c3aed'],['purple','Purple','#7e22ce'],['grape','Grape','#86198f'],['fuchsia','Fuchsia','#c026d3'],
+  ['pink','Pink','#db2777'],['rose','Rose','#e11d48'],['red','Red','#c62828'],['maroon','Maroon','#881337'],['coral','Coral','#f0604d'],
+  ['orange','Orange','#ea580c'],['amber','Amber','#d97706'],['gold','Gold','#ca8a04'],['yellow','Yellow','#eab308'],['brown','Brown','#8b5a2b'],
+  ['slate','Slate','#475569'],['steel','Steel','#3f6c8f'],['graphite','Graphite','linear-gradient(135deg,#27272a 50%,#e4e4e7 50%)']];
+const accentOf=k=>ACCENTS.find(a=>a[0]===k)||ACCENTS[0];
+const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lum=h=>{const c=rgbOf(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+// Text on the accent: white or near-black, whichever reads better.
+const inkFor=h=>/^#/.test(h)&&(lum(h)+.05)/.0614>1.05/(lum(h)+.05)?'#111':'#fff';
+function hslOf(h){const[r,g,b]=rgbOf(h).map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let hu=0,sa=0;
+  if(mx!==mn){const d=mx-mn;sa=l>.5?d/(2-mx-mn):d/(mx+mn);hu=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;hu*=60}
+  return [Math.round(hu),Math.round(sa*100),Math.round(l*100)]}
+const THEME_KEYS=['--acc','--acc-ink','--acc-txt','--bg','--card','--card2','--line'];
+function themeVars(k){
+  if(k==='graphite')return {'--acc':'light-dark(#27272a,#e4e4e7)','--acc-ink':'light-dark(#fff,#111113)','--acc-txt':'light-dark(#27272a,#d4d4d8)',
+    '--bg':'light-dark(#f1f1f2,#0f0f10)','--card':'light-dark(#ffffff,#19191b)','--card2':'light-dark(#e4e4e7,#242427)','--line':'light-dark(#d6d6da,#303034)'};
+  const hex=accentOf(k)[2],[h,sa,l]=hslOf(hex),t=Math.min(sa,70);
+  return {'--acc':hex,'--acc-ink':inkFor(hex),'--acc-txt':`light-dark(hsl(${h} ${sa}% ${Math.min(l,36)}%),hsl(${h} ${Math.max(sa,55)}% 68%))`,
+    '--bg':`light-dark(hsl(${h} ${t*.45}% 95%),hsl(${h} ${t*.3}% 7%))`,'--card':`light-dark(#fff,hsl(${h} ${t*.22}% 11%))`,
+    '--card2':`light-dark(hsl(${h} ${t*.4}% 90%),hsl(${h} ${t*.22}% 16%))`,'--line':`light-dark(hsl(${h} ${t*.3}% 84%),hsl(${h} ${t*.2}% 21%))`};
+}
 function applyTheme(){
   const t=S.settings.theme||'system',root=document.documentElement;
   if(t==='system')delete root.dataset.theme;else root.dataset.theme=t;
-  const a=S.settings.accent||'green';if(a==='green')delete root.dataset.accent;else root.dataset.accent=a;
+  const a=accentOf(S.settings.accent)[0];THEME_KEYS.forEach(x=>root.style.removeProperty(x));
+  if(a!=='green')Object.entries(themeVars(a)).forEach(([x,v])=>root.style.setProperty(x,v));
   const dark=t==='dark'||(t==='system'&&darkMQ.matches);
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).backgroundColor;
   nat('SystemBars','setStyle',{style:dark?'DARK':'LIGHT'});
@@ -1365,26 +1400,46 @@ function onBack(){
 }
 
 /* ---------- updates ----------
-   The only time the app goes online: when you tap "Check for updates" it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.11.0';
+   The only time the app goes online: on launch (unless turned off) and when you tap "Check for updates",
+   it asks GitHub for the latest release. */
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.12.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
 // In the Android app, leaving the app's own pages hands the link to the phone's browser, which downloads the APK.
 function openExternal(url){if(!/^https:\/\/github\.com\//.test(url))return;if(NATIVE)location.href=url;else window.open(url,'_blank','noopener')}
+async function latestRelease(){
+  const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+  if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub is limiting requests right now. Try again later.':`GitHub answered ${r.status}.`);
+  const rel=await r.json(),latest=String(rel.tag_name||'').replace(/^v/i,''),apk=(rel.assets||[]).find(a=>/\.apk$/i.test(a.name));
+  S.update={apk:apk&&apk.browser_download_url,page:rel.html_url,latest};
+  return {latest,apk};
+}
+// On launch (Android app only): quietly ask GitHub, and if there's a newer version, offer it.
+// Stays silent when offline, during a workout, or for a version the user chose to skip.
+async function launchUpdateCheck(){
+  if(!NATIVE||S.settings.autoUpd===false)return;
+  try{
+    const {latest,apk}=await latestRelease();
+    if(!apk||!isNewer(latest,appVer)||S.settings.skipVer===latest)return;
+    if(S.view==='workout'||!$('#sheet').hidden)return;
+    sheet(`<h2>Update available</h2><p style="margin-bottom:12px">Version <b>${esc(latest)}</b> is ready. You have ${esc(appVer)}.</p>
+      <div class="stack"><button class="btn pri block" data-a="upddl">Update now · ${(apk.size/1048576).toFixed(1)} MB</button>
+      <button class="link" data-a="updpage">What’s new in ${esc(latest)}</button>
+      <p class="mute small">The APK downloads in your browser. Open it from the download notification and tap <b>Update</b>. Your workouts and programs stay.</p>
+      <div class="row"><button class="btn block" data-a="updskip" data-v="${esc(latest)}">Skip this version</button><button class="btn block" data-a="closesheet">Later</button></div></div>`);
+  }catch(e){}
+}
 async function checkUpdate(){
   const say=h=>{const b=$('#updMsg');if(b)b.innerHTML=h};
   say('<p class="mute small">Checking GitHub…</p>');
   try{
-    const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
-    if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub is limiting requests right now. Try again later.':`GitHub answered ${r.status}.`);
-    const rel=await r.json(),latest=String(rel.tag_name||'').replace(/^v/i,''),apk=(rel.assets||[]).find(a=>/\.apk$/i.test(a.name));
-    S.update={apk:apk&&apk.browser_download_url,page:rel.html_url};
+    const {latest,apk}=await latestRelease();
     const dl=apk?`<button class="btn pri block" data-a="upddl">Download ${esc(latest)} · ${(apk.size/1048576).toFixed(1)} MB</button>`:'';
     const notes=`<button class="link" data-a="updpage">What’s new in ${esc(latest)}</button>`;
     if(!NATIVE)say(`<p>The latest Android app is <b>${esc(latest)}</b>. This web version updates itself.</p>${dl}${notes}`);
-    else if(isNewer(latest,appVer))say(`<p><b>Version ${esc(latest)} is available.</b> You have ${esc(appVer)}.</p>${dl}${notes}
-      <p class="mute small">The APK downloads in your browser. Open it from the download notification and tap <b>Update</b>. Your workouts and programs stay.</p>`);
+    else if(isNewer(latest,appVer)){if(S.settings.skipVer){delete S.settings.skipVer;saveMeta()}say(`<p><b>Version ${esc(latest)} is available.</b> You have ${esc(appVer)}.</p>${dl}${notes}
+      <p class="mute small">The APK downloads in your browser. Open it from the download notification and tap <b>Update</b>. Your workouts and programs stay.</p>`)}
     else say(`<p>You have the latest version (${esc(appVer)}).</p>${notes}`);
   }catch(e){say(`<p class="warn">Couldn’t check for updates. ${esc(/GitHub/.test(e.message||'')?e.message:'Check your internet connection.')}</p>`)}
 }
@@ -1406,6 +1461,7 @@ async function boot(){
   applyTheme();
   render();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  if(NATIVE)setTimeout(launchUpdateCheck,1500);
   if(!NATIVE&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 boot();
