@@ -232,6 +232,7 @@ pre{overflow-x:auto;background:var(--card2);padding:10px;border-radius:10px;font
 .ed-row.cardio .ed-note{grid-column:3;min-height:44px;text-align:left;font:15px/1.2 Barlow,system-ui,sans-serif}.ed-h{font-weight:700;margin-bottom:4px}
 .ed-row{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center;margin-top:6px}
 .ed-n{font-size:14px;color:var(--mute);font-weight:600}
+.ed-row input.bad{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.25)}
 .ed-row label{display:flex;align-items:center;gap:6px}.ed-row input{text-align:center;font:700 20px/1 "Barlow Condensed",sans-serif}
 .ed-row i{font-style:normal;font-size:13px;color:var(--mute);min-width:26px}
 .optb{padding:0;width:56px;flex:none}.optb svg{width:22px;height:22px}
@@ -1049,27 +1050,41 @@ function vHistory(){
 }
 
 /* Edit a logged workout from History: change the reps and weight of any set. */
+// Reps and weight boxes take letters too, so the DS and BW shorthands can be typed.
+const ED_TXT='type="text" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="8"';
+const isDS=v=>/^(ds|drop|drop\s*set)$/i.test(String(v??'').trim());
 function editSessSheet(key){
   const s=S.sessions[key];if(!s)return;
   const by={};entries(s).forEach(e=>{(by[e.ex]=by[e.ex]||[]).push(e)});
   const u=unit(),body=Object.keys(by).map(ex=>`<div class="ed-ex"><div class="ed-h">${esc(ex)}</div>${by[ex].sort((a,b)=>a.set-b.set).map(e=>{
     const k=esc(exKey(e.ex)+'#'+e.set),lab=`${esc(e.ex)} set ${e.set}`;
     return `<div class="ed-row${e.cardio?' cardio':''}"><span class="ed-n">${e.cardio?'Time':'Set '+e.set}</span>
-      <label><input class="txt" type="number" inputmode="numeric" min="0" data-k="${k}" data-f="reps" value="${esc(e.reps??'')}" placeholder="${e.drop?'DS':'–'}" aria-label="${lab} ${e.cardio?'minutes':'reps'}"><i>${e.cardio?'min':'reps'}</i></label>
-      ${e.cardio?`<input class="txt ed-note" data-k="${k}" data-f="note" maxlength="120" value="${esc(e.note||'')}" placeholder="Note" aria-label="${lab} note">`:`<label><input class="txt" type="number" inputmode="decimal" min="0" step="any" data-k="${k}" data-f="weight" value="${e.bw?'':esc(e.weight??'')}" placeholder="${e.bw?'BW':'–'}" aria-label="${lab} weight"><i>${u}</i></label>`}</div>`}).join('')}</div>`).join('');
-  sheet(`<h2>Edit workout</h2><p class="mute small" style="margin-bottom:10px">${esc(s.program||'Workout')} · ${esc(fmtDay(s.date))}. Leave a bodyweight set’s weight empty to keep it as BW.</p>
+      <label>${e.cardio?`<input class="txt" type="number" inputmode="numeric" min="0" data-k="${k}" data-f="reps" value="${esc(e.reps??'')}" placeholder="–" aria-label="${lab} minutes">`:`<input class="txt" ${ED_TXT} data-k="${k}" data-f="reps" value="${e.drop?'DS':esc(e.reps??'')}" placeholder="–" aria-label="${lab} reps, or DS for a drop set">`}<i>${e.cardio?'min':'reps'}</i></label>
+      ${e.cardio?`<input class="txt ed-note" data-k="${k}" data-f="note" maxlength="120" value="${esc(e.note||'')}" placeholder="Note" aria-label="${lab} note">`:`<label><input class="txt" ${ED_TXT} data-k="${k}" data-f="weight" value="${e.bw?'BW':esc(e.weight??'')}" placeholder="–" aria-label="${lab} weight, or BW for bodyweight"><i>${u}</i></label>`}</div>`}).join('')}</div>`).join('');
+  sheet(`<h2>Edit workout</h2><p class="mute small" style="margin-bottom:10px">${esc(s.program||'Workout')} · ${esc(fmtDay(s.date))}. Type <b>DS</b> in reps for a drop set, or <b>BW</b> in weight for bodyweight.</p>
     <div class="ed">${body}</div>
     <div class="row" style="margin-top:14px"><button class="btn block" data-a="closesheet">Cancel</button><button class="btn pri block" data-a="edsave" data-v="${esc(key)}">Save</button></div>`);
 }
 function saveSessEdit(key){
   const s=S.sessions[key];if(!s)return;
-  document.querySelectorAll('#sheetIn [data-k]').forEach(inp=>{
+  const inps=[...document.querySelectorAll('#sheetIn [data-k]')];
+  // Reps: a number, DS (drop set) or empty. Weight: a number, BW (bodyweight) or empty.
+  const ok=inp=>{const v=inp.value.trim(),f=inp.dataset.f;
+    return f==='note'||v===''||(isFinite(Number(v))&&Number(v)>=0)||(f==='reps'&&isDS(v))||(f==='weight'&&isBW(v))};
+  const bad=inps.filter(x=>!ok(x));
+  inps.forEach(x=>x.classList.toggle('bad',bad.includes(x)));
+  if(bad.length){bad[0].focus();toast('Use a number, DS for a drop set, or BW for bodyweight');return}
+  inps.forEach(inp=>{
     const e=s.log[inp.dataset.k];if(!e)return;
-    const v=inp.value.trim(),num=v===''||isNaN(Number(v))?null:Math.max(0,Number(v));
+    const v=inp.value.trim(),num=v===''?null:Number(v);
     if(inp.dataset.f==='note'){e.note=v;return}
-    if(inp.dataset.f==='reps'){e.reps=num;if(e.cardio)e.target=num!=null?num+' min':e.target}
-    else if(num!=null){e.weight=num;e.bw=false}
-    else if(!e.bw)e.weight=null;
+    if(inp.dataset.f==='reps'){
+      if(e.cardio){e.reps=num;e.target=num!=null?num+' min':e.target}
+      else if(isDS(v)){e.reps=null;e.drop=true}
+      else{e.reps=num;e.drop=false}
+    }
+    else if(isBW(v)){e.weight=null;e.bw=true}
+    else{e.weight=num;e.bw=false}
   });
   // keep a cardio row's label in step with its minutes
   (s.extra||[]).forEach(r=>{if(r.cardio){const e=s.log[exKey(r.ex)+'#1'];if(e){if(e.reps!=null)r.reps=e.reps+' min';r.notes=e.note||''}}});
@@ -1408,7 +1423,7 @@ function onBack(){
 /* ---------- updates ----------
    The only time the app goes online: on launch (unless turned off) and when you tap "Check for updates",
    it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.13.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.14.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
