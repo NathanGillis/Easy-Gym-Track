@@ -282,7 +282,10 @@ const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const pkey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const dow=d=>(d.getDay()+6)%7;
-const monday=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-dow(d));
+// Weeks run Sunday to Saturday. Stored day numbers stay 0 = Mon … 6 = Sun; ORDER is the on-screen order.
+const weekStart=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay());
+const ORDER=[6,0,1,2,3,4,5];
+const dayDateIn=(ws,i)=>new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+(i+1)%7);
 const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAYL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -395,10 +398,10 @@ function buildProgram(text,name){
 }
 
 /* ---------- program logic ----------
-   Several programs can run at once. Each has its own start date; week 1 is the Mon–Sun week containing it. */
+   Several programs can run at once. Each has its own start date; week 1 is the Sun–Sat week containing it. */
 function weekOf(date,P){
   if(!P)return 1;
-  const diff=Math.round((monday(date)-monday(pkey(P.startDate)))/864e5);
+  const diff=Math.round((weekStart(date)-weekStart(pkey(P.startDate)))/864e5);
   return Math.floor(diff/7)+1;
 }
 function effWeek(w,P){const W=P?.weeks||0;return Math.max(1,W?Math.min(w,W):w)}
@@ -412,7 +415,7 @@ const progList=()=>Object.values(S.programs).sort((a,b)=>(a.importedAt||0)-(b.im
 function endOf(P){
   if(P.ended)return P.ended;
   if(!P.weeks)return null;
-  return dkey(addDays(monday(pkey(P.startDate)),P.weeks*7-1));
+  return dkey(addDays(weekStart(pkey(P.startDate)),P.weeks*7-1));
 }
 // upcoming: hasn't started · active: running · archived: past its last week, or ended early
 function statusOf(P,t){
@@ -495,12 +498,12 @@ function loadPrograms(){
 loadPrograms();
 // Older versions saved a workout for another weekday under the date it was done on. Move each one to its weekday's date.
 function fixSessionDates(){
-  let n=0;Object.values(S.sessions).forEach(x=>{if(x.day!=null&&dow(pkey(x.date))!==x.day){x.date=dkey(addDays(monday(pkey(x.date)),x.day));n++}});
+  let n=0;Object.values(S.sessions).forEach(x=>{if(x.day!=null&&dow(pkey(x.date))!==x.day){x.date=dkey(dayDateIn(weekStart(pkey(x.date)),x.day));n++}});
   if(n)LS.set('sessions',S.sessions);
 }
 fixSessionDates();
 // The calendar date of the weekday picked on Today (this week).
-const selDayKey=()=>dkey(addDays(monday(today()),S.selDay));
+const selDayKey=()=>dkey(dayDateIn(weekStart(today()),S.selDay));
 function saveSession(s){s.updatedAt=Date.now();S.sessions[s.key]=s;LS.set('sessions',S.sessions)}
 function delSession(k){delete S.sessions[k];LS.set('sessions',S.sessions)}
 
@@ -662,12 +665,12 @@ function vToday(){
   const base=rowsFor(d,wk,P),extra=sess?.extra||[],rows=base.concat(extra),isToday=d===dow(t);
   const steprows=base.concat(extra.filter(r=>!r.cardio));
   const logged=sess?entries(sess).length:0;
-  const dayDate=addDays(monday(t),d);
+  const dayDate=dayDateIn(weekStart(t),d);
   let note='';
   if(W&&wk>W)note=`<p class="warn">You’ve finished all ${W} weeks. Showing week ${W}. <button class="link" data-a="restart" data-v="${P.id}">Restart from this week</button></p>`;
   const ps=activeList();
   const switcher=ps.length>1?`<div class="progs" role="group" aria-label="Programs">${ps.map(x=>`<button class="pchip" data-a="prog" data-v="${x.id}" aria-pressed="${x.id===P.id}">${rowsFor(d,weekOf(dayDate,x),x).length?'<i aria-hidden="true"></i>':''}${esc(x.name)}</button>`).join('')}</div>`:'';
-  const days=DAYS.map((n,i)=>`<button class="day${rowsFor(i,wk,P).length?' has':''}${i===dow(t)?' today':''}" aria-pressed="${i===d}" data-a="day" data-v="${i}">${n}<b>${addDays(monday(t),i).getDate()}</b></button>`).join('');
+  const days=ORDER.map(i=>`<button class="day${rowsFor(i,wk,P).length?' has':''}${i===dow(t)?' today':''}" aria-pressed="${i===d}" data-a="day" data-v="${i}">${DAYS[i]}<b>${dayDateIn(weekStart(t),i).getDate()}</b></button>`).join('');
   let list='';
   if(!rows.length)list=`<div class="card empty"><h2>Rest day</h2><p class="mute">Nothing in ${esc(P.name)} for ${DAYL[d]}.${ps.length>1?' Check your other programs above.':' Recover well.'}</p></div>`;
   else{
@@ -911,14 +914,14 @@ document.addEventListener('visibilitychange',tick);
 
 /* ---------- history ---------- */
 function vHistory(){
-  const t=today(),mon=monday(t),tk=dkey(t);
+  const t=today(),mon=weekStart(t),tk=dkey(t);
   const wsess=sessList().filter(s=>{const d=pkey(s.date);return d>=mon&&d<addDays(mon,7)&&entries(s).length});
   const we=wsess.flatMap(entries),vol=we.reduce((a,x)=>a+(x.reps||0)*(x.weight||0),0);
-  const planned=DAYS.filter((_,i)=>plannedOn(addDays(mon,i))).length;
-  const week=DAYS.map((n,i)=>{const dk=dkey(addDays(mon,i)),done=doneOn(dk).length,pl=plannedOn(addDays(mon,i));
+  const planned=[0,1,2,3,4,5,6].filter(i=>plannedOn(addDays(mon,i))).length;
+  const week=[0,1,2,3,4,5,6].map(i=>{const n=DAYS[dow(addDays(mon,i))],dk=dkey(addDays(mon,i)),done=doneOn(dk).length,pl=plannedOn(addDays(mon,i));
     return `<button class="wd${done?' done':''}" data-a="seldate" data-v="${dk}">${n}<b>${addDays(mon,i).getDate()}</b><span class="st">${done?'✓':pl?'•':''}</span></button>`}).join('');
-  const m=S.calMonth,first=new Date(m.getFullYear(),m.getMonth(),1),off=dow(first),dim=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
-  let cells=DAYS.map(d=>`<div class="h">${d[0]}</div>`).join('');
+  const m=S.calMonth,first=new Date(m.getFullYear(),m.getMonth(),1),off=first.getDay(),dim=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+  let cells=ORDER.map(i=>`<div class="h">${DAYS[i][0]}</div>`).join('');
   for(let i=0;i<off;i++)cells+=`<div class="cd out"></div>`;
   for(let d=1;d<=dim;d++){const dt=new Date(m.getFullYear(),m.getMonth(),d),k=dkey(dt);
     const done=doneOn(k).length,pl=plannedOn(dt);
@@ -977,7 +980,7 @@ function progCard(P){
     :st==='active'?`<button class="btn" style="flex:1" data-a="endprog" data-v="${P.id}">${arm('end')?'Tap to confirm':'End early'}</button>`
     :`<button class="btn" style="flex:1" data-a="startnow" data-v="${P.id}">Start now</button>`;
   return `<div class="card stack" style="margin-bottom:12px"><div class="row"><input class="txt pname" value="${esc(P.name)}" data-a="pname" data-v="${P.id}" aria-label="Program name"><span class="chip">${P.weeks?P.weeks+' wk':'Repeats'}</span></div>
-   <p class="mute small">${P.rows.length} exercise slots · ${DAYS.filter((_,i)=>P.rows.some(r=>r.day===i)).join(', ')}</p>
+   <p class="mute small">${P.rows.length} exercise slots · ${ORDER.filter(i=>P.rows.some(r=>r.day===i)).map(i=>DAYS[i]).join(', ')}</p>
    <div class="row" style="flex-wrap:wrap"><label class="lab" for="st_${P.id}" style="flex:1 1 120px">Start date</label><input id="st_${P.id}" type="date" value="${esc(P.startDate)}" data-a="pstart" data-v="${P.id}"></div>
    <p class="small">${when}.</p>
    <button class="btn block" data-a="edit" data-v="${P.id}">Edit exercises</button>
@@ -989,7 +992,7 @@ function vEdit(){
   const P=S.programs[S.editId];if(!P){S.view='program';return vProgram()}
   const d=S.editDay??0,rows=P.rows.map((r,k)=>[r,k]).filter(([r])=>r.day===d);
   const title=(P.rows.find(r=>r.day===d&&r.title)||{}).title||'';
-  const days=DAYS.map((n,i)=>{const c=P.rows.filter(r=>r.day===i).length;return `<button class="day${c?' has':''}" aria-pressed="${i===d}" data-a="eday" data-v="${i}">${n}<b>${c||'–'}</b></button>`}).join('');
+  const days=ORDER.map(i=>{const n=DAYS[i],c=P.rows.filter(r=>r.day===i).length;return `<button class="day${c?' has':''}" aria-pressed="${i===d}" data-a="eday" data-v="${i}">${n}<b>${c||'–'}</b></button>`}).join('');
   const list=rows.length?`<div class="card">${rows.map(([r,k],n)=>`<div class="erow"><div class="ix">${n+1}</div><button class="erow-b" data-a="erow" data-v="${k}"><div class="nm">${esc(r.ex)}</div><div class="meta"><span><b>${r.sets}</b> × <b>${esc(repsTxt(r))}</b></span>${r.weight?`<span>${esc(r.weight)}${isNum(r.weight)?' '+unit():''}</span>`:''}${r.rest?`<span>Rest ${fmtRest(r.rest)}</span>`:''}${r.ss?`<span class="chip">Superset ${esc(r.ss)}</span>`:''}${r.drop?'<span class="chip">Drop</span>':''}${r.weeks&&r.weeks!==P.weeks?`<span>${r.weeks} wk</span>`:''}</div></button>
       <div class="emv"><button class="iconbtn" data-a="emove" data-v="${k}:-1" aria-label="Move ${esc(r.ex)} up"${n?'':' disabled'}>↑</button><button class="iconbtn" data-a="emove" data-v="${k}:1" aria-label="Move ${esc(r.ex)} down"${n<rows.length-1?'':' disabled'}>↓</button></div></div>`).join('')}</div>`
     :`<div class="card empty"><p class="mute">Nothing on ${DAYL[d]}, so it’s a rest day.</p></div>`;
@@ -1015,7 +1018,7 @@ function rowSheet(k){
    <div class="row">${f('erSets','Sets',r.sets,'type="number" inputmode="numeric" min="1" max="20"')}${f('erReps','Reps',r.reps,'maxlength="12" placeholder="8, 6-8, failure"')}${f('erW','Weight',r.weight,'maxlength="12" placeholder="135 or BW"')}</div>
    <div class="row">${f('erRest','Rest',r.rest?r.rest+'s':'','maxlength="8" placeholder="none"')}${f('erSs','Superset',r.ss,'maxlength="4" placeholder="e.g. 1"')}${f('erWk','Weeks',r.weeks||'','type="number" inputmode="numeric" min="0" placeholder="all"')}</div>
    <div><label class="lab" for="erNotes">Notes</label><textarea id="erNotes" style="min-height:70px;font:inherit">${esc(r.notes||'')}</textarea></div>
-   <div class="row">${f('erBar','Bar / base ('+unit()+')',r.bar??'','type="number" inputmode="decimal" placeholder="'+defBar()+'"')}<div style="flex:1"><label class="lab" for="erDay">Day</label><select id="erDay" style="width:100%">${DAYL.map((n,i)=>`<option value="${i}"${i===r.day?' selected':''}>${n}</option>`).join('')}</select></div></div>
+   <div class="row">${f('erBar','Bar / base ('+unit()+')',r.bar??'','type="number" inputmode="decimal" placeholder="'+defBar()+'"')}<div style="flex:1"><label class="lab" for="erDay">Day</label><select id="erDay" style="width:100%">${ORDER.map(i=>`<option value="${i}"${i===r.day?' selected':''}>${DAYL[i]}</option>`).join('')}</select></div></div>
    <label class="chk"><input type="checkbox" id="erPl"${r.plates?' checked':''}> Open the plate calculator by default</label>
    <label class="chk"><input type="checkbox" id="erDrop"${r.drop?' checked':''}> Last set is a drop set</label>
    <p class="warn" id="erMsg" hidden></p></div>
@@ -1083,7 +1086,7 @@ function doImport(text,name){
   try{
     const {program,warn}=buildProgram(text,name);
     S.pending={program,warn};
-    const P=program,days=DAYS.filter((_,i)=>P.rows.some(r=>r.day===i)).join(', ');
+    const P=program,days=ORDER.filter(i=>P.rows.some(r=>r.day===i)).map(i=>DAYS[i]).join(', ');
     sheet(`<h2>Add program</h2><p class="mute small" style="margin-bottom:12px">${P.rows.length} exercise slots · ${days}${P.weeks?` · ${P.weeks} weeks`:''}${warn.length?` · ${warn.length} row${warn.length>1?'s':''} skipped`:''}</p>
       <div class="stack"><div><label class="lab" for="impName">Program name</label><input id="impName" class="txt" value="${esc(P.name)}" maxlength="60"></div>
       <div><label class="lab" for="impStart">Start date</label><input id="impStart" type="date" class="txt" value="${esc(P.startDate)}"></div>
@@ -1230,7 +1233,7 @@ function onBack(){
 
 /* ---------- updates ----------
    The only time the app goes online: when you tap "Check for updates" it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.4.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.5.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
