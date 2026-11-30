@@ -720,6 +720,21 @@ function progHtml(steps,i){
     return `<div class="pg${g.ss?' sup':''}" style="flex:${rs.reduce((a,e)=>a+e.total,0)}">`+rs.map(e=>`<span class="ps${e.cur?' cur':''}" style="flex:${e.total}"><i class="${e.done>=e.total?'full':''}" style="width:${e.done/e.total*100}%"></i></span>`).join('')+`</div>`;
   }).join('')+`</div>`;
 }
+/* Starting weight for a set (when it isn't logged yet):
+   1. mid-exercise: the weight of the set before it in this workout
+   2. otherwise: the heaviest set the last time you did this exercise (the same program day first, then anywhere)
+   3. no history: the CSV weight */
+const wNum=e=>e&&!e.bw&&isNum(e.weight);
+function heaviestLast(name,s){
+  const k=exKey(name),has=x=>x.key!==s.key&&entries(x).some(e=>exKey(e.ex)===k&&wNum(e));
+  const list=sessList(),pick=list.find(x=>has(x)&&x.prog===s.prog&&x.day===s.day)||list.find(has);
+  return pick?Math.max(...entries(pick).filter(e=>exKey(e.ex)===k&&wNum(e)).map(e=>Number(e.weight))):null;
+}
+function startWeight(r,set,s){
+  const k=exKey(r.ex);
+  for(let n=set-1;n>=1;n--){const e=s.log[k+'#'+n];if(wNum(e))return Number(e.weight)}
+  return heaviestLast(r.ex,s)??(isNum(r.weight)?Number(r.weight):'');
+}
 function vWorkout(){
   const {s,steps}=S.run,i=Math.min(s.i,steps.length-1),st=steps[i],r=st.row,n=steps[i+1];
   const lk=exKey(r.ex)+'#'+st.set,logged=s.log[lk];
@@ -733,9 +748,7 @@ function vWorkout(){
   const drop=logged?logged.drop===true:((s.drop||{})[lk2]??auto);
   // Flash the drop-set cue when you arrive on a set that's a drop set.
   const flash=drop&&S.dropFlashed!==s.key+lk2;if(flash)S.dropFlashed=s.key+lk2;
-  // Starting weight: what's logged for this set > previous weight from history > earlier set today > CSV weight.
-  const prevNum=prevW==='BW'?null:prevW;
-  const wt=logged?.weight??prevNum??earlier?.weight??(isNum(r.weight)?Number(r.weight):'');
+  const wt=logged?.weight??startWeight(r,st.set,s);
   const bw=logged?!!logged.bw:bwOn(r);
   const partner=st.ss?st.group.filter(x=>x!==r).map(x=>x.ex).join(', '):'';
   let main,sub;
@@ -1233,7 +1246,7 @@ function onBack(){
 
 /* ---------- updates ----------
    The only time the app goes online: when you tap "Check for updates" it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.5.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.6.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
