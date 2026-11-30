@@ -1074,7 +1074,10 @@ function vProgram(){
   <div class="card stack" style="margin-top:14px"><h2>Settings</h2>
    <div class="row"><label for="theme" style="flex:1;font-weight:600">Appearance</label><select id="theme" data-a="theme"><option value="system"${(S.settings.theme||'system')==='system'?' selected':''}>Match phone</option><option value="light"${S.settings.theme==='light'?' selected':''}>Light</option><option value="dark"${S.settings.theme==='dark'?' selected':''}>Dark</option></select></div>
    <div class="row"><label for="units" style="flex:1;font-weight:600">Weight units</label><select id="units" data-a="units"><option value="lb"${unit()==='lb'?' selected':''}>Pounds (lb)</option><option value="kg"${unit()==='kg'?' selected':''}>Kilograms (kg)</option></select></div>
-   <button class="btn ghost block" data-a="wipe">${S.armed==='wipe'?'Tap again to erase all history':'Erase workout history'}</button></div>`};
+   <button class="btn ghost block" data-a="wipe">${S.armed==='wipe'?'Tap again to erase all history':'Erase workout history'}</button></div>
+  <div class="card stack" style="margin-top:14px"><div class="row"><h2 style="flex:1;margin:0">Updates</h2>${NATIVE?`<span class="chip">Version ${esc(appVer)}</span>`:''}</div>
+   <p class="mute small">Checks GitHub for a newer release. This is the only time the app goes online.</p>
+   <button class="btn block" data-a="updchk">Check for updates</button><div id="updMsg"></div></div>`};
 }
 function doImport(text,name){
   try{
@@ -1121,6 +1124,9 @@ document.addEventListener('click',e=>{
     case 'start':startRun();break;
     case 'logday':{const[id,date]=v.split('|'),P=S.programs[id];if(P)startRun(P,date,'history');break}
     case 'addx':addSheet();break;
+    case 'updchk':checkUpdate();break;
+    case 'upddl':if(S.update?.apk)openExternal(S.update.apk);break;
+    case 'updpage':if(S.update?.page)openExternal(S.update.page);break;
     case 'edit':{const P=S.programs[v];if(!P)break;S.editId=v;const t=dow(today());S.editDay=P.rows.some(r=>r.day===t)?t:(P.rows[0]?.day??0);S.view='edit';render();scrollTo(0,0);break}
     case 'edone':S.view='program';render();scrollTo(0,0);break;
     case 'eday':S.editDay=Number(v);render();break;
@@ -1222,6 +1228,30 @@ function onBack(){
   nat('App','minimizeApp');
 }
 
+/* ---------- updates ----------
+   The only time the app goes online: when you tap "Check for updates" it asks GitHub for the latest release. */
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.4.0';
+let appVer=APP_VERSION;
+const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
+function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
+// In the Android app, leaving the app's own pages hands the link to the phone's browser, which downloads the APK.
+function openExternal(url){if(!/^https:\/\/github\.com\//.test(url))return;if(NATIVE)location.href=url;else window.open(url,'_blank','noopener')}
+async function checkUpdate(){
+  const say=h=>{const b=$('#updMsg');if(b)b.innerHTML=h};
+  say('<p class="mute small">Checking GitHub…</p>');
+  try{
+    const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+    if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub is limiting requests right now. Try again later.':`GitHub answered ${r.status}.`);
+    const rel=await r.json(),latest=String(rel.tag_name||'').replace(/^v/i,''),apk=(rel.assets||[]).find(a=>/\.apk$/i.test(a.name));
+    S.update={apk:apk&&apk.browser_download_url,page:rel.html_url};
+    const dl=apk?`<button class="btn pri block" data-a="upddl">Download ${esc(latest)} · ${(apk.size/1048576).toFixed(1)} MB</button>`:'';
+    const notes=`<button class="link" data-a="updpage">What’s new in ${esc(latest)}</button>`;
+    if(!NATIVE)say(`<p>The latest Android app is <b>${esc(latest)}</b>. This web version updates itself.</p>${dl}${notes}`);
+    else if(isNewer(latest,appVer))say(`<p><b>Version ${esc(latest)} is available.</b> You have ${esc(appVer)}.</p>${dl}${notes}
+      <p class="mute small">The APK downloads in your browser. Open it from the download notification and tap <b>Update</b>. Your workouts and programs stay.</p>`);
+    else say(`<p>You have the latest version (${esc(appVer)}).</p>${notes}`);
+  }catch(e){say(`<p class="warn">Couldn’t check for updates. ${esc(/GitHub/.test(e.message||'')?e.message:'Check your internet connection.')}</p>`)}
+}
 async function boot(){
   if(NATIVE){
     // Native Preferences is the durable copy; restore from it, or seed it from localStorage on first run.
@@ -1232,6 +1262,7 @@ async function boot(){
     }
     S.settings=LS.get('settings')||{units:'lb'};S.sessions=LS.get('sessions')||{};loadPrograms();fixSessionDates();
     nat('LocalNotifications','createChannel',{id:'egt-rest',name:'Rest timer',description:'Alerts you when rest between sets is over',importance:5,visibility:1,vibration:true});
+    nat('App','getInfo').then(i=>{if(i&&i.version)appVer=i.version});
     CAP.addListener('App','backButton',onBack);
     CAP.addListener('App','appStateChange',st=>{if(st&&st.isActive)tick()});
   }

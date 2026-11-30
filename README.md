@@ -15,6 +15,8 @@ The Android app is the same app packaged as a native APK. It runs fully offline:
 - Data is also saved to Android's app preferences, so the system can't clear it
 
 **Install:** download `EasyGymTrack-<version>.apk` from the [Releases](https://github.com/NathanGillis/Easy-Gym-Track/releases) page on your phone and tap it (or copy it over from a computer). Allow "Install unknown apps" for your file manager when asked.
+
+**Update:** in the app, go to Programs → **Check for updates** (bottom of the page). If a newer release is out, **Download** opens the APK in your browser; tap the finished download and choose **Update**. Your data stays. This check is the only time the app goes online.
 Or over USB with debugging on: `adb install -r dist/EasyGymTrack-<version>.apk`.
 
 iOS isn't packaged. On iPhone, use the web version below.
@@ -124,7 +126,7 @@ scripts/              make-keystore.ps1, copy-apk.js
 cd app
 python3 -m http.server 8000
 ```
-Open http://localhost:8000. When you change `app/index.html`, bump `VERSION` in `app/sw.js` so installed copies update.
+Open http://localhost:8000. When you change `app/index.html`, bump `VERSION` in `app/sw.js` so installed copies update. For a release, also bump `APP_VERSION` in `app/index.html`, `version` in `package.json`, and `versionCode`/`versionName` in `android/app/build.gradle`.
 
 ## Self-hosting
 
