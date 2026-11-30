@@ -25,7 +25,7 @@
    PICTURE: today's plan as the board; the plate ring counting down between sets.
    COLOUR and TYPE: chalk white / rubber black, bumper-plate red accent; Barlow Condensed numerals over Barlow.
    LAYOUT: one thumb-reach column, sticky action at the bottom, tab bar for Today / History / Program. */
-:root{color-scheme:light dark;
+:root{--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));color-scheme:light dark;
 --bg:light-dark(#eef3ee,#0e1411);--card:light-dark(#ffffff,#18201b);--card2:light-dark(#e1eae2,#223027);
 --ink:light-dark(#16171a,#f2efe9);--mute:light-dark(#5f6168,#a4a6ad);--line:light-dark(#d3ddd4,#2b3a31);
 --acc:#15803d;--drop:light-dark(#c2410c,#fb923c);--acc-ink:#fff;--plate:light-dark(#0f1f16,#08100b);--ok:light-dark(#16171a,#f2efe9)}
@@ -40,19 +40,19 @@ p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-top:var(--sat)}
 .top{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
 .brand{font:700 15px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
 .brand svg{width:26px;height:14px}
 .sync{margin-left:auto;font-size:13px;color:var(--mute)}
-main{flex:1;padding:6px 18px calc(110px + env(safe-area-inset-bottom))}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+main{flex:1;padding:6px 18px calc(110px + var(--sab))}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:var(--sab);z-index:5}
 .tabs button{flex:1;max-width:186px;min-height:58px;font-weight:600;font-size:14px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tabs button svg{width:22px;height:22px}
 .tabs button[aria-current=true]{color:var(--ink)}
 .tabs button[aria-current=true] svg{color:var(--acc)}
 body.focus .tabs,body.focus .top{display:none}
-body.focus main{padding-top:calc(10px + env(safe-area-inset-top))}
+body.focus main{padding-top:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 .stack>*+*{margin-top:12px}
 .mute{color:var(--mute)}.small{font-size:14px}
@@ -65,9 +65,9 @@ body.focus main{padding-top:calc(10px + env(safe-area-inset-top))}
 .btn.huge{min-height:60px;font-size:19px;border-radius:14px}
 .btn:disabled{opacity:.45}
 .link{color:var(--mute);text-decoration:underline;min-height:44px;font-size:15px}
-.dock{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));padding:10px 18px 12px;background:linear-gradient(transparent,var(--bg) 30%);z-index:4}
+.dock{position:fixed;left:0;right:0;bottom:calc(58px + var(--sab));padding:10px 18px 12px;background:linear-gradient(transparent,var(--bg) 30%);z-index:4}
 .dock>div{max-width:524px;margin:0 auto}
-body.focus .dock{bottom:env(safe-area-inset-bottom)}
+body.focus .dock{bottom:var(--sab)}
 /* day picker */
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 18px}
 .day{min-height:58px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:var(--mute);position:relative}
@@ -99,9 +99,9 @@ body.focus .dock{bottom:env(safe-area-inset-bottom)}
 .ps i{display:block;height:100%;background:light-dark(#86efac,#5fd38a);transition:width .3s}
 .ps i.full{background:var(--acc)}
 .ps.cur{outline:2px solid var(--ink);outline-offset:1px}
-body.wkmode main{height:100dvh;padding:calc(10px + env(safe-area-inset-top)) 18px calc(12px + env(safe-area-inset-bottom));overflow-y:auto;display:flex;flex-direction:column}
+body.wkmode main{position:fixed;inset:0;max-width:560px;margin:0 auto;padding:calc(10px + var(--sat)) 18px calc(12px + var(--sab));overflow-y:auto;display:flex;flex-direction:column;z-index:3}
 .wk{display:flex;flex-direction:column;flex:1;min-height:0}
-.wscroll{flex:1;min-height:64px;overflow-y:auto;overscroll-behavior:contain;margin:12px 0 10px;display:flex;flex-direction:column}
+.wscroll{flex:1;min-height:110px;overflow-y:auto;overscroll-behavior:contain;margin:12px 0 10px;display:flex;flex-direction:column}
 .wscroll .notes{flex:1 0 auto}
 .wbot{flex:none}
 .tog{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 10px;white-space:nowrap;border-radius:99px;border:1px solid var(--line);font-weight:600;font-size:15px;background:var(--card)}
@@ -128,11 +128,11 @@ body.wkmode main{height:100dvh;padding:calc(10px + env(safe-area-inset-top)) 18p
 .pl{width:40px;border-radius:6px;background:var(--acc);color:var(--acc-ink);display:flex;align-items:center;justify-content:center;font:700 15px/1 "Barlow Condensed",sans-serif}
 .nextb{flex-direction:column;gap:2px;line-height:1.1}
 .nextb small{font-size:13px;font-weight:600;opacity:.85}
-.wname{font-size:40px;line-height:1.02;margin:6px 0 4px}
+.wname{font-size:clamp(28px,8.5vw,40px);line-height:1.02;margin:6px 0 4px}
 .setline{font:700 20px/1.2 "Barlow Condensed",sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-.target{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
-.target .card{padding:12px 14px}
-.target .big{font-size:38px;line-height:1}
+.target{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}
+.target .card{padding:10px 12px}
+.target .big{font-size:34px;line-height:1}
 .lab{font-size:13px;color:var(--mute);font-weight:600}
 .notes{background:var(--card2);border-radius:14px;padding:12px 14px;font-size:15px;white-space:pre-wrap}
 .inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -144,7 +144,7 @@ body.wkmode main{height:100dvh;padding:calc(10px + env(safe-area-inset-top)) 18p
 .last{font-size:14px;color:var(--mute)}
 .last b{color:var(--ink);font-weight:600}
 /* rest overlay */
-.rest{position:fixed;inset:0;z-index:20;background:var(--plate);color:#f2efe9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));text-align:center}
+.rest{position:fixed;inset:0;z-index:20;background:var(--plate);color:#f2efe9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(20px + var(--sat)) 22px calc(20px + var(--sab));text-align:center}
 .rest[hidden]{display:none}
 .plate{width:min(78vw,340px);aspect-ratio:1;position:relative;margin:18px 0}
 .plate svg{position:absolute;inset:0;width:100%;height:100%}
@@ -206,11 +206,19 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 td code{font-weight:600}
 pre{overflow-x:auto;background:var(--card2);padding:10px;border-radius:10px;font-size:12.5px;margin:0}
 .warn{border-left:4px solid var(--acc);padding:8px 12px;background:var(--card2);border-radius:0 10px 10px 0;font-size:14px}
-.toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;z-index:30;max-width:90vw;text-align:center}
+.sx-list{display:flex;flex-direction:column;gap:12px}
+.sx-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sx-s{display:flex;flex-wrap:wrap;gap:6px}
+.sx-b{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border-radius:8px;background:var(--card2);font:600 15px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.sx-b i{font-style:normal;font-size:12px;color:var(--mute)}
+.sx-b.done{background:var(--acc);color:var(--acc-ink)}.sx-b.done i{color:inherit;opacity:.75}
+.sx-b.cur{outline:2px solid var(--ink);outline-offset:1px;background:var(--card)}
+.sx-b.skip{opacity:.55;text-decoration:line-through}
+.toast{position:fixed;left:50%;bottom:calc(130px + var(--sab));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;z-index:30;max-width:90vw;text-align:center}
 .toast[hidden]{display:none}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:25;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
-.sheet>div{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet>div{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + var(--sab))}
 .empty{text-align:center;padding:30px 10px}
 .empty svg{width:150px;height:70px;margin-bottom:10px}
 </style>
@@ -654,8 +662,9 @@ function vToday(){
   let dock='';
   if(rows.length){
     const who=isToday?'':` ${DAYL[d]}’s`;
-    if(sess&&sess.endedAt)dock=`<div class="row"><button class="btn huge" style="flex:1" data-a="view-done">Done ✓ · see summary</button><button class="btn huge ghost" data-a="start" data-v="new">Again</button></div>`;
-    else if(sess&&logged)dock=`<button class="btn pri huge block" data-a="start">Resume · set ${Math.min(sess.i+1,total)} of ${total}</button>`;
+    const fin=sess&&(sess.finished||sess.endedAt&&sess.i>=total);
+    if(fin)dock=`<div class="row"><button class="btn huge" style="flex:1" data-a="view-done">Done ✓ · see summary</button><button class="btn huge ghost" data-a="start" data-v="new">Again</button></div>`;
+    else if(sess&&(logged||sess.i>0))dock=`<button class="btn pri huge block" data-a="start">Resume · set ${Math.min(sess.i+1,total)} of ${total}</button>`;
     else dock=`<button class="btn pri huge block" data-a="start">Start${who} workout · ${total} sets</button>`;
   }
   return {html:`${switcher}<div class="row" style="margin-top:8px;align-items:flex-end"><div><div class="mute small" style="font-weight:600">${esc(P.name)}</div><h1>${DAYL[d]}</h1></div><span class="spacer"></span><span class="chip acc">Week ${effWeek(wk,P)}${W?' of '+W:''}</span></div>${rows.length&&dayTitle(P,d,wk)?`<div class="wtitle">${esc(dayTitle(P,d,wk))}</div>`:''}<div class="days" role="group" aria-label="Day of week">${days}</div>${note}${list}`,dock};
@@ -666,7 +675,10 @@ function startRun(fresh){
   const t=today(),date=selDayKey(),d=S.selDay,wk=weekOf(t,P);
   const steps=buildSteps(rowsFor(d,wk,P));if(!steps.length)return;
   let s=fresh?null:sessionFor(date,d,P);
-  if(!s||s.endedAt){s={key:`${date}_${d}_${Date.now().toString(36)}`,date,day:d,week:effWeek(wk,P),prog:P.id,program:P.name,title:dayTitle(P,d,wk),startedAt:Date.now(),i:0,log:{}};saveSession(s)}
+  // Reopen a workout you left (older versions marked those as ended); start fresh only if it was finished.
+  if(s&&(s.finished||s.endedAt&&s.i>=steps.length))s=null;
+  if(s&&s.endedAt){delete s.endedAt;saveSession(s)}
+  if(!s){s={key:`${date}_${d}_${Date.now().toString(36)}`,date,day:d,week:effWeek(wk,P),prog:P.id,program:P.name,title:dayTitle(P,d,wk),startedAt:Date.now(),i:0,log:{}};saveSession(s)}
   S.run={s,steps};S.view='workout';
   askNotify();
   render();scrollTo(0,0);
@@ -710,7 +722,7 @@ function vWorkout(){
   const lastHtml=last?`<p class="last">Last time (${esc(pkey(last.s.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}): ${last.e.map(e=>`<b>${e.drop?'DS':esc(e.reps??'–')}${wtTxt(e)}</b>`).join(' · ')}</p>`:'';
   const pOn=platesOn(r),u=unit(),ws=u==='kg'?2.5:5;
   const html=`<div class="wk${drop?' dsmode':''}${bw?' bwmode':''}">
-  <div class="wtop"><button class="iconbtn" data-a="end" aria-label="End workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${progHtml(steps,i)}</div>
+  <div class="wtop"><button class="iconbtn" data-a="summary" aria-label="Workout summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button>${progHtml(steps,i)}</div>
   ${st.ss?`<span class="chip acc" style="align-self:flex-start">Superset ${esc(st.ss)} · ${esc(st.tag)}${partner?' · with '+esc(partner):''}</span>`:''}
   <h1 class="wname">${esc(r.ex)}</h1>
   <div class="setline">Set ${st.set} of ${r.sets}${isFail(r.reps)?'<span class="faill"> - To failure</span>':''}<span class="dropl${flash?' flash':''}" id="dropLbl"${drop?'':' hidden'}> - Dropset</span></div>
@@ -735,13 +747,33 @@ function advance(log){
     const rv=$('#inReps').value,wv=$('#inW').value;
     s.log[exKey(st.row.ex)+'#'+st.set]={ex:st.row.ex,set:st.set,reps:rv===''||$('.wk.dsmode')?null:Number(rv),weight:wv===''||$('.wk.bwmode')?null:Number(wv),bw:!!$('.wk.bwmode'),target:st.row.reps,drop:$('#dropBtn')?.getAttribute('aria-pressed')==='true',at:s.log[exKey(st.row.ex)+'#'+st.set]?.at||Date.now()};
   }
-  if(i>=steps.length-1){s.i=steps.length;s.endedAt=Date.now();saveSession(s);S.view='done';render();scrollTo(0,0);return}
+  if(i>=steps.length-1){s.i=steps.length;s.endedAt=Date.now();s.finished=true;saveSession(s);S.view='done';render();scrollTo(0,0);return}
   s.i=i+1;saveSession(s);render();scrollTo(0,0);
   // Moving to a different exercise: flash its name once (after the rest timer closes, if there is one).
   const changed=steps[i+1].row!==st.row;
   if(log&&st.restAfter){startRest(st.restAfter,steps[i+1]);if(changed)rest.flashName=true}
   else if(changed)flashName();
 }
+/* Summary of the workout in progress: every exercise and set, what's logged, what's next. Tap a set to jump to it. */
+function summaryHtml(){
+  const {s,steps}=S.run,i=Math.min(s.i,steps.length-1),rows=new Map();
+  steps.forEach((st,k)=>{let e=rows.get(st.row);if(!e){e={st,sets:[]};rows.set(st.row,e)}e.sets.push(k)});
+  const done=entries(s).length;
+  const list=[...rows.values()].map(({st,sets})=>`<div class="sx"><div class="sx-h">${st.ss?`<span class="chip acc">${esc(st.tag)}</span>`:''}<b>${esc(st.row.ex)}</b></div><div class="sx-s">${sets.map(k=>{
+      const x=steps[k],e=s.log[exKey(x.row.ex)+'#'+x.set];
+      const cls=k===i?'cur':e?'done':k<i?'skip':'todo';
+      const txt=e?(e.drop?'DS':esc(e.reps??'–'))+wtTxt(e):k===i?'Now':k<i?'Skipped':esc(repsTxt(x.row));
+      return `<button class="sx-b ${cls}" data-a="jump" data-v="${k}" aria-label="Set ${x.set}: ${txt.replace(/<[^>]+>/g,'')}"><i>${x.set}</i>${txt}</button>`;
+    }).join('')}</div></div>`).join('');
+  return `<div class="row" style="margin-bottom:4px"><h2 style="margin:0">This workout</h2><span class="spacer"></span><span class="chip">${done}/${steps.length} sets</span></div>
+    <p class="mute small" style="margin-bottom:10px">${esc(s.title||DAYL[s.day])} · tap a set to jump to it</p>
+    <div class="sx-list">${list}</div>
+    <button class="btn pri block" style="margin-top:12px" data-a="closesheet">Keep going</button>
+    <div class="row" style="margin-top:8px"><button class="btn ghost block" data-a="leave">Leave for now</button><button class="btn ghost block" data-a="finish">Finish workout</button></div>`;
+}
+const leaveSheet=()=>sheet(`<h2>Leave this workout?</h2><p class="mute" style="margin-bottom:14px">Your sets are saved. Pick up where you left off from the Today tab.</p>
+  <button class="btn pri block" data-a="closesheet">Keep going</button>
+  <div class="row" style="margin-top:8px"><button class="btn ghost block" data-a="leave">Leave for now</button><button class="btn ghost block" data-a="finish">Finish workout</button></div>`);
 function flashName(){const e=$('.wname');if(!e)return;e.classList.remove('flash1');void e.offsetWidth;e.classList.add('flash1')}
 function vDone(){
   const s=S.run?.s||S.sessions[S.doneKey];if(!s){S.view='today';return vToday()}
@@ -953,8 +985,11 @@ document.addEventListener('click',e=>{
       s.drop=s.drop||{};s.drop[k]=on;if(s.log[k])s.log[k].drop=on;saveSession(s);b.setAttribute('aria-pressed',String(on));
       const l=$('#dropLbl');l.hidden=!on;$('.wk').classList.toggle('dsmode',on);[b,l].forEach(x=>{x.classList.remove('flash');if(on){void x.offsetWidth;x.classList.add('flash')}});break}
     case 'bar':{const r=curRow();if(!r)break;S.settings.bars=S.settings.bars||{};S.settings.bars[exKey(r.ex)]=Math.max(0,barFor(r)+Number(v));saveMeta();updatePlates();break}
-    case 'end':sheet(`<h2>End this workout?</h2><p class="mute" style="margin-bottom:14px">Sets you’ve logged are saved. You can resume later today from the Today tab.</p><div class="row"><button class="btn block" data-a="closesheet">Keep going</button><button class="btn pri block" data-a="endnow">End workout</button></div>`);break;
-    case 'endnow':closeSheet();endRest(false);{const s=S.run.s;if(entries(s).length){s.endedAt=Date.now();saveSession(s);S.view='done'}else{delSession(s.key);S.run=null;S.view='today'}}render();break;
+    case 'summary':sheet(summaryHtml());$('#sheetIn .sx-b.cur')?.scrollIntoView({block:'center'});break;
+    case 'jump':{const s=S.run.s;s.i=Number(v);saveSession(s);closeSheet();endRest(false);render();break}
+    // Leave: keep the session open so Today offers Resume. Finish: mark it done and show the summary.
+    case 'leave':{closeSheet();endRest(false);const s=S.run.s;if(!entries(s).length&&!s.i)delSession(s.key);S.run=null;S.view='today';render();scrollTo(0,0);toast('Saved · resume from Today');break}
+    case 'finish':{closeSheet();endRest(false);const s=S.run.s;if(entries(s).length){s.endedAt=Date.now();s.finished=true;saveSession(s);S.view='done'}else{delSession(s.key);S.run=null;S.view='today'}render();break}
     case 'closesheet':closeSheet();break;
     case 'rest-skip':endRest(false);break;
     case 'rest-adj':if(rest){rest.end+=Number(v)*1000;rest.total=Math.max(rest.total+(Number(v)>0?Number(v):0),1);if(rest.end<Date.now())rest.end=Date.now();rest.lastTick=null;notifyRestAt(rest.end,rest.next);tick()}break;
@@ -1005,7 +1040,7 @@ darkMQ.addEventListener?.('change',applyTheme);
 function onBack(){
   if(!$('#sheet').hidden){closeSheet();return}
   if(rest){endRest(false);return}
-  if(S.view==='workout'){$('[data-a=end]')?.click();return}
+  if(S.view==='workout'){leaveSheet();return}
   if(S.view!=='today'){S.run=null;S.view='today';render();scrollTo(0,0);return}
   nat('App','minimizeApp');
 }
