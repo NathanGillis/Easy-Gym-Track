@@ -67,6 +67,8 @@ Install it so it works offline and opens full-screen:
 - Drop sets: mark any set as a drop set, or set the last set as one from the CSV
 - Light and dark mode (match phone, or force either), lb or kg
 - Colour themes: pick green, blue, teal, purple, pink, red or graphite from Settings
+- Workout options (⋯ next to Next): swap with the next exercise when a machine is busy, or flip which superset exercise goes first; saved for that workout
+- Edit a logged workout from History to fix reps or weight
 
 ## CSV format
 
