@@ -66,6 +66,7 @@ Install it so it works offline and opens full-screen:
 - Export your workout history and program as CSV, and restore history from CSV
 - Drop sets: mark any set as a drop set, or set the last set as one from the CSV
 - Light and dark mode (match phone, or force either), lb or kg
+- Colour themes: pick green, blue, teal, purple, pink, red or graphite from Settings
 
 ## CSV format
 

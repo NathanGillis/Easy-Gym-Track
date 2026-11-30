@@ -28,7 +28,16 @@
 :root{--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));color-scheme:light dark;
 --bg:light-dark(#eef3ee,#0e1411);--card:light-dark(#ffffff,#18201b);--card2:light-dark(#e1eae2,#223027);
 --ink:light-dark(#16171a,#f2efe9);--mute:light-dark(#5f6168,#a4a6ad);--line:light-dark(#d3ddd4,#2b3a31);
---acc:#15803d;--drop:light-dark(#c2410c,#fb923c);--acc-ink:#fff;--plate:light-dark(#0f1f16,#08100b);--ok:light-dark(#16171a,#f2efe9)}
+--acc:#15803d;--acc-txt:light-dark(#15803d,#4ade80);--drop:light-dark(#c2410c,#fb923c);--acc-ink:#fff;--plate:light-dark(#0f1f16,#08100b);--ok:light-dark(#16171a,#f2efe9)}
+:root[data-accent=blue]{--acc:#1d4ed8;--acc-ink:#fff;--acc-txt:light-dark(#1d4ed8,#60a5fa);--bg:light-dark(#eef2f8,#0e1218);--card:light-dark(#ffffff,#171e28);--card2:light-dark(#e0e7f3,#212b38);--line:light-dark(#d3dbea,#2a3647)}
+:root[data-accent=red]{--acc:#c62828;--acc-ink:#fff;--acc-txt:light-dark(#b91c1c,#f87171);--bg:light-dark(#f7eeee,#150e0e);--card:light-dark(#ffffff,#201717);--card2:light-dark(#f0e1e1,#2e2121);--line:light-dark(#e6d3d3,#3b2b2b)}
+:root[data-accent=purple]{--acc:#6d28d9;--acc-ink:#fff;--acc-txt:light-dark(#6d28d9,#a78bfa);--bg:light-dark(#f2eef8,#110e18);--card:light-dark(#ffffff,#1b1724);--card2:light-dark(#e7e0f3,#262033);--line:light-dark(#dcd3ea,#332a44)}
+:root[data-accent=teal]{--acc:#0f766e;--acc-ink:#fff;--acc-txt:light-dark(#0f766e,#2dd4bf);--bg:light-dark(#ecf5f4,#0c1514);--card:light-dark(#ffffff,#151f1e);--card2:light-dark(#dcebe9,#1e2c2a);--line:light-dark(#cfe0dd,#273a37)}
+:root[data-accent=pink]{--acc:#be185d;--acc-ink:#fff;--acc-txt:light-dark(#be185d,#f472b6);--bg:light-dark(#f8eef3,#170e12);--card:light-dark(#ffffff,#22171c);--card2:light-dark(#f1e0e9,#301f27);--line:light-dark(#e8d2de,#3e2a34)}
+:root[data-accent=graphite]{--acc:light-dark(#27272a,#e4e4e7);--acc-ink:light-dark(#fff,#111113);--acc-txt:light-dark(#27272a,#d4d4d8);--bg:light-dark(#f1f1f2,#0f0f10);--card:light-dark(#ffffff,#19191b);--card2:light-dark(#e4e4e7,#242427);--line:light-dark(#d6d6da,#303034)}
+.swatches{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.sw{aspect-ratio:1;min-height:40px;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center;color:#fff}
+.sw svg{width:20px;height:20px;opacity:0}.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}.sw[aria-pressed=true] svg{opacity:1}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -89,7 +98,7 @@ body.focus .dock{bottom:var(--sab)}
 .ex .meta b{color:var(--ink);font-weight:600}
 .ex .nt{grid-column:2;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ss{border-left:4px solid var(--acc);padding-left:12px;margin:4px 0}
-.ss-h{font-size:13px;font-weight:700;color:light-dark(#15803d,#4ade80);text-transform:uppercase;letter-spacing:.05em;padding-top:12px}
+.ss-h{font-size:13px;font-weight:700;color:var(--acc-txt);text-transform:uppercase;letter-spacing:.05em;padding-top:12px}
 .done-tick{color:var(--ok);font-weight:700}
 /* workout */
 .wtop{display:flex;align-items:center;gap:12px;margin-bottom:12px}
@@ -238,7 +247,7 @@ pre{overflow-x:auto;background:var(--card2);padding:10px;border-radius:10px;font
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><svg viewBox="0 0 52 28" aria-hidden="true"><rect x="0" y="12" width="52" height="4" rx="2" fill="currentColor"/><rect x="6" y="2" width="6" height="24" rx="2" fill="#15803d"/><rect x="40" y="2" width="6" height="24" rx="2" fill="#15803d"/><rect x="13" y="6" width="3" height="16" rx="1" fill="currentColor"/><rect x="36" y="6" width="3" height="16" rx="1" fill="currentColor"/></svg>Easy Gym Track</div>
+    <div class="brand"><svg viewBox="0 0 52 28" aria-hidden="true"><rect x="0" y="12" width="52" height="4" rx="2" fill="currentColor"/><rect x="6" y="2" width="6" height="24" rx="2" style="fill:var(--acc)"/><rect x="40" y="2" width="6" height="24" rx="2" style="fill:var(--acc)"/><rect x="13" y="6" width="3" height="16" rx="1" fill="currentColor"/><rect x="36" y="6" width="3" height="16" rx="1" fill="currentColor"/></svg>Easy Gym Track</div>
     <span class="sync" id="sync">On this device only</span>
   </header>
   <main id="view"></main>
@@ -256,7 +265,7 @@ pre{overflow-x:auto;background:var(--card2);padding:10px;border-radius:10px;font
     <svg viewBox="0 0 240 240" aria-hidden="true">
       <circle cx="120" cy="120" r="116" fill="#16281d"/>
       <circle cx="120" cy="120" r="104" fill="none" stroke="#22382a" stroke-width="16"/>
-      <circle id="ring" cx="120" cy="120" r="104" fill="none" stroke="#15803d" stroke-width="16" stroke-linecap="round" transform="rotate(-90 120 120)" stroke-dasharray="653.45" stroke-dashoffset="0"/>
+      <circle id="ring" cx="120" cy="120" r="104" fill="none" style="stroke:var(--acc)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 120 120)" stroke-dasharray="653.45" stroke-dashoffset="0"/>
       <circle cx="120" cy="120" r="86" fill="none" stroke="#22382a" stroke-width="1"/>
       
     </svg>
@@ -653,7 +662,7 @@ function render(){
   if(v.after)v.after();
   const awake=S.view==='workout';if(awake!==render.awake){render.awake=awake;stayAwake(awake)}
 }
-const EMPTY=`<div class="card empty stack"><svg viewBox="0 0 150 70" aria-hidden="true"><rect x="0" y="32" width="150" height="6" rx="3" fill="currentColor" opacity=".8"/><rect x="18" y="6" width="16" height="58" rx="4" fill="#15803d"/><rect x="116" y="6" width="16" height="58" rx="4" fill="#15803d"/><rect x="36" y="16" width="8" height="38" rx="3" fill="currentColor"/><rect x="106" y="16" width="8" height="38" rx="3" fill="currentColor"/></svg><h2>Load your program</h2><p class="mute">Import a CSV with each exercise, its day, sets, reps, rest and notes. Or try the sample to see how it works.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><label class="btn pri file">Import CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel" data-a="file"></label><button class="btn" data-a="sample">Try the sample</button></div></div>`;
+const EMPTY=`<div class="card empty stack"><svg viewBox="0 0 150 70" aria-hidden="true"><rect x="0" y="32" width="150" height="6" rx="3" fill="currentColor" opacity=".8"/><rect x="18" y="6" width="16" height="58" rx="4" style="fill:var(--acc)"/><rect x="116" y="6" width="16" height="58" rx="4" style="fill:var(--acc)"/><rect x="36" y="16" width="8" height="38" rx="3" fill="currentColor"/><rect x="106" y="16" width="8" height="38" rx="3" fill="currentColor"/></svg><h2>Load your program</h2><p class="mute">Import a CSV with each exercise, its day, sets, reps, rest and notes. Or try the sample to see how it works.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><label class="btn pri file">Import CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel" data-a="file"></label><button class="btn" data-a="sample">Try the sample</button></div></div>`;
 
 function vToday(){
   const P=curProg();
@@ -1108,6 +1117,7 @@ function vProgram(){
    <div id="histmsg"></div></div>
   <div class="card stack" style="margin-top:14px"><h2>Settings</h2>
    <div class="row"><label for="theme" style="flex:1;font-weight:600">Appearance</label><select id="theme" data-a="theme"><option value="system"${(S.settings.theme||'system')==='system'?' selected':''}>Match phone</option><option value="light"${S.settings.theme==='light'?' selected':''}>Light</option><option value="dark"${S.settings.theme==='dark'?' selected':''}>Dark</option></select></div>
+   <div><div style="font-weight:600;margin-bottom:8px">Colour</div><div class="swatches" role="group" aria-label="App colour">${ACCENTS.map(([k,n,c])=>`<button class="sw" data-a="accent" data-v="${k}" aria-pressed="${(S.settings.accent||'green')===k}" aria-label="${n}" title="${n}" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>`).join('')}</div></div>
    <div class="row"><label for="units" style="flex:1;font-weight:600">Weight units</label><select id="units" data-a="units"><option value="lb"${unit()==='lb'?' selected':''}>Pounds (lb)</option><option value="kg"${unit()==='kg'?' selected':''}>Kilograms (kg)</option></select></div>
    <button class="btn ghost block" data-a="wipe">${S.armed==='wipe'?'Tap again to erase all history':'Erase workout history'}</button></div>
   <div class="card stack" style="margin-top:14px"><div class="row"><h2 style="flex:1;margin:0">Updates</h2>${NATIVE?`<span class="chip">Version ${esc(appVer)}</span>`:''}</div>
@@ -1159,6 +1169,7 @@ document.addEventListener('click',e=>{
     case 'start':startRun();break;
     case 'logday':{const[id,date]=v.split('|'),P=S.programs[id];if(P)startRun(P,date,'history');break}
     case 'addx':addSheet();break;
+    case 'accent':S.settings.accent=v;saveMeta();applyTheme();document.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));break;
     case 'updchk':checkUpdate();break;
     case 'upddl':if(S.update?.apk)openExternal(S.update.apk);break;
     case 'updpage':if(S.update?.page)openExternal(S.update.page);break;
@@ -1246,11 +1257,14 @@ document.addEventListener('keydown',e=>{
 
 /* Appearance: follow the phone, or force light/dark. Also sets the Android status-bar icon colour. */
 const darkMQ=window.matchMedia('(prefers-color-scheme: dark)');
+// Colour swatches: [key, name, swatch colour]. Green is the original look.
+const ACCENTS=[['green','Green','#15803d'],['blue','Blue','#1d4ed8'],['teal','Teal','#0f766e'],['purple','Purple','#6d28d9'],['pink','Pink','#be185d'],['red','Red','#c62828'],['graphite','Graphite','linear-gradient(135deg,#27272a 50%,#e4e4e7 50%)']];
 function applyTheme(){
   const t=S.settings.theme||'system',root=document.documentElement;
   if(t==='system')delete root.dataset.theme;else root.dataset.theme=t;
+  const a=S.settings.accent||'green';if(a==='green')delete root.dataset.accent;else root.dataset.accent=a;
   const dark=t==='dark'||(t==='system'&&darkMQ.matches);
-  document.querySelector('meta[name=theme-color]').content=dark?'#0e1411':'#eef3ee';
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).backgroundColor;
   nat('SystemBars','setStyle',{style:dark?'DARK':'LIGHT'});
 }
 darkMQ.addEventListener?.('change',applyTheme);
@@ -1265,7 +1279,7 @@ function onBack(){
 
 /* ---------- updates ----------
    The only time the app goes online: when you tap "Check for updates" it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.7.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.8.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
