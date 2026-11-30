@@ -53,6 +53,8 @@ main{flex:1;padding:6px 18px calc(110px + var(--sab))}
 .tabs button[aria-current=true] svg{color:var(--acc)}
 body.focus .tabs,body.focus .top{display:none}
 body.focus main{padding-top:10px}
+body.hasdock main{padding-bottom:calc(160px + var(--sab))}
+body.focus.hasdock main{padding-bottom:calc(100px + var(--sab))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 .stack>*+*{margin-top:12px}
 .mute{color:var(--mute)}.small{font-size:14px}
@@ -190,6 +192,12 @@ textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:
 .plan{font-size:15px}.plan .ss{margin:6px 0}
 .addx{margin-top:10px}
 .cardio{display:flex;flex-wrap:wrap;gap:8px}
+.erow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.erow:first-child{border-top:0}
+.erow .ix{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--mute);width:24px;flex:none}
+.erow-b{flex:1;min-width:0;text-align:left;min-height:44px}.erow-b .nm{font-weight:700;font-size:17px;line-height:1.25}
+.erow-b .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--mute);margin-top:2px}.erow-b .meta b{color:var(--ink);font-weight:600}
+.emv{display:flex;gap:6px;flex:none}.emv .iconbtn{width:40px;height:40px;font-size:18px}.emv .iconbtn:disabled{opacity:.3}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;font-weight:600}.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .pl-row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line)}
 .pl-row:first-child{border-top:0}.pl-row b{font-weight:600;white-space:nowrap}
 .txt{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:16px}
@@ -633,10 +641,10 @@ function updatePlates(){const z=$('#platesZone');if(z&&!z.hidden&&curRow())z.inn
 function render(){
   document.body.classList.toggle('focus',S.view==='workout'||S.view==='done');
   document.body.classList.toggle('wkmode',S.view==='workout');
-  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===S.view)));
-  const v={today:vToday,workout:vWorkout,done:vDone,history:vHistory,program:vProgram}[S.view]();
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===(S.view==='edit'?'program':S.view))));
+  const v={today:vToday,workout:vWorkout,done:vDone,history:vHistory,program:vProgram,edit:vEdit}[S.view]();
   $('#view').innerHTML=v.html;if(S.view!==render.last){$('#toast').hidden=true;render.last=S.view}
-  $('#dock').hidden=!v.dock;$('#dockIn').innerHTML=v.dock||'';
+  $('#dock').hidden=!v.dock;$('#dockIn').innerHTML=v.dock||'';document.body.classList.toggle('hasdock',!!v.dock);
   if(v.after)v.after();
   const awake=S.view==='workout';if(awake!==render.awake){render.awake=awake;stayAwake(awake)}
 }
@@ -788,17 +796,29 @@ function summaryHtml(){
 const leaveSheet=()=>sheet(`<h2>Leave this workout?</h2><p class="mute" style="margin-bottom:14px">Your sets are saved. Pick up where you left off from the Today tab.</p>
   <button class="btn pri block" data-a="closesheet">Keep going</button>
   <div class="row" style="margin-top:8px"><button class="btn ghost block" data-a="leave">Leave for now</button><button class="btn ghost block" data-a="finish">Finish workout</button></div>`);
-/* Quick add: one extra exercise for this workout only (stored on the session, not the program). */
+function exNames(){return [...new Set([...progList().flatMap(P=>P.rows.map(r=>r.ex)),...Object.values(S.sessions).flatMap(x=>Object.values(x.log||{}).map(e=>e.ex))])].sort((a,b)=>a.localeCompare(b))}
+const exList=()=>`<datalist id="axList">${exNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+// Where an added exercise goes: the running workout, the day picked on Today, or the date picked in History.
+function addTarget(){
+  if(S.view==='workout'){const s=S.run.s;return {mode:'run',P:S.programs[s.prog],date:s.date,s}}
+  if(S.view==='history'){
+    const date=S.selDate,dt=pkey(date),own=sessList().find(x=>x.date===date&&S.programs[x.prog]);
+    const P=own?S.programs[own.prog]:progList().find(x=>plannedFor(dt,x))||curProg()||progList()[0];
+    return P?{mode:'history',P,date,s:sessionFor(date,dow(dt),P)}:null;
+  }
+  const P=curProg();return P?{mode:'today',P,date:selDayKey(),s:sessionFor(selDayKey(),S.selDay,P)}:null;
+}
+/* Quick add: one extra exercise for a single workout (stored on the session, not the program). */
 function addSheet(){
-  const inRun=S.view==='workout';
-  const names=[...new Set([...progList().flatMap(P=>P.rows.map(r=>r.ex)),...Object.values(S.sessions).flatMap(x=>Object.values(x.log||{}).map(e=>e.ex))])].sort((a,b)=>a.localeCompare(b));
-  sheet(`<h2>Quick cardio</h2><p class="mute small" style="margin-bottom:10px">Logged as done${inRun?' for this workout':` for ${DAYL[S.selDay]}`}.</p>
+  const T=addTarget();if(!T)return;
+  const inRun=T.mode==='run',hist=T.mode==='history',when=hist?fmtDay(T.date):DAYL[dow(pkey(T.date))];
+  sheet(`<h2>Quick cardio</h2><p class="mute small" style="margin-bottom:10px">Logged as done ${inRun?'for this workout':'for '+esc(when)}.</p>
     <div class="cardio" role="group" aria-label="Cardio machine">${CARDIO.map((n,k)=>`<button class="pchip" data-a="axc" data-v="${n}" aria-pressed="${!k}">${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:10px;align-items:flex-end"><div class="step" style="flex:1"><label class="lab" for="axMin">Time (min)</label><div class="ctl"><button data-a="bump" data-v="axMin:-5" aria-label="5 minutes less">−</button><input id="axMin" type="number" inputmode="numeric" min="1" value="15"><button data-a="bump" data-v="axMin:5" aria-label="5 minutes more">+</button></div></div>
     <button class="btn pri" style="flex:1;min-height:76px" data-a="cardiook">Log cardio ✓</button></div>
     <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 12px">
-    <h2>Add an exercise</h2><p class="mute small" style="margin-bottom:12px">${inRun?'It goes at the end of this workout.':`Just for ${DAYL[S.selDay]}’s workout. Your program doesn’t change.`}</p>
-    <div class="stack"><div><label class="lab" for="axName">Exercise</label><input id="axName" class="txt" list="axList" maxlength="60" autocomplete="off" placeholder="e.g. Face pull"><datalist id="axList">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+    <h2>Add an exercise</h2><p class="mute small" style="margin-bottom:12px">${inRun?'It goes at the end of this workout.':hist?`Opens ${esc(when)}’s workout at this exercise so you can log its sets.`:`Just for ${esc(when)}’s workout. Your program doesn’t change.`}</p>
+    <div class="stack"><div><label class="lab" for="axName">Exercise</label><input id="axName" class="txt" list="axList" maxlength="60" autocomplete="off" placeholder="e.g. Face pull">${exList()}</div>
     <div class="row"><div style="flex:1"><label class="lab" for="axSets">Sets</label><input id="axSets" class="txt" type="number" inputmode="numeric" min="1" max="20" value="3"></div><div style="flex:1"><label class="lab" for="axReps">Reps</label><input id="axReps" class="txt" value="10" maxlength="12"></div><div style="flex:1"><label class="lab" for="axRest">Rest</label><input id="axRest" class="txt" value="90s" maxlength="8"></div></div>
     <p class="warn" id="axMsg" hidden></p></div>
     <div class="row" style="margin-top:14px"><button class="btn block" data-a="${inRun?'summary':'closesheet'}">${inRun?'Back':'Cancel'}</button><button class="btn pri block" data-a="addok">Add</button></div>`);
@@ -808,10 +828,8 @@ const CARDIO=['Treadmill','Elliptical','Stair climber','Bike','Rower'];
 function addCardio(){
   const ex=$('.cardio [aria-pressed=true]')?.dataset.v||CARDIO[0],min=Math.round(Number($('#axMin')?.value)||0);
   if(min<1){$('#axMin').focus();return}
-  const inRun=S.view==='workout',P=inRun?S.programs[S.run.s.prog]:curProg();
-  let s=inRun?S.run.s:P&&sessionFor(selDayKey(),S.selDay,P);
-  if(!inRun&&!P)return;
-  const date=inRun?s.date:selDayKey();
+  const T=addTarget();if(!T)return;
+  const {P,date}=T;let s=T.s;
   if(!s)s=newSession(P,date);
   s.extra=s.extra||[];
   const k=exKey(ex)+'#1',had=s.extra.find(r=>r.cardio&&exKey(r.ex)===exKey(ex));
@@ -827,10 +845,8 @@ function addExercise(){
   const ex=($('#axName')?.value||'').trim(),msg=$('#axMsg');
   const say=m=>{msg.textContent=m;msg.hidden=false};
   if(!ex){say('Type an exercise name.');$('#axName').focus();return}
-  const inRun=S.view==='workout',P=inRun?S.programs[S.run.s.prog]:curProg();
-  let s=inRun?S.run.s:P&&sessionFor(selDayKey(),S.selDay,P);
-  const date=inRun?s.date:selDayKey();
-  if(!inRun&&!P)return;
+  const T=addTarget();if(!T)return;
+  const {P,date,mode}=T,inRun=mode==='run';let s=T.s;
   const have=inRun?S.run.steps.map(x=>x.row).concat(s.extra||[]):sessRows(P,date,s).concat(s?.extra||[]);
   if(have.some(r=>exKey(r.ex)===exKey(ex))){say(`${ex} is already in this workout.`);return}
   const row={day:dow(pkey(date)),title:'',ex,sets:Math.min(Math.max(parseInt($('#axSets').value)||1,1),20),reps:($('#axReps').value||'').trim(),weight:'',rest:parseRest($('#axRest').value||''),ss:'',notes:'',weeks:0,bar:null,plates:null,drop:false,added:true};
@@ -840,6 +856,8 @@ function addExercise(){
   if(s.finished){s.finished=false;delete s.endedAt}
   saveSession(s);
   if(inRun)S.run.steps=buildSteps(S.run.rows.concat(s.extra.filter(r=>!r.cardio)));
+  // From History: open that day's workout at the new exercise so its sets can be logged.
+  if(mode==='history'){startRun(P,date,'history');const k=S.run?S.run.steps.findIndex(x=>x.row.ex===ex):-1;if(k>=0){S.run.s.i=k;saveSession(S.run.s);render()}toast(`Added ${ex}`);return}
   render();toast(inRun?`Added ${ex} at the end`:`Added ${ex}`);
 }
 function flashName(){const e=$('.wname');if(!e)return;e.classList.remove('flash1');void e.offsetWidth;e.classList.add('flash1')}
@@ -905,7 +923,7 @@ function vHistory(){
   for(let d=1;d<=dim;d++){const dt=new Date(m.getFullYear(),m.getMonth(),d),k=dkey(dt);
     const done=doneOn(k).length,pl=plannedOn(dt);
     cells+=`<button class="cd${done?' done':pl?' planned':''}${k===tk?' today':''}${k===S.selDate?' sel':''}" data-a="seldate" data-v="${k}" aria-label="${k}${done?', workout logged':''}">${d}</button>`}
-  const sel=doneOn(S.selDate),sd=pkey(S.selDate);
+  const sel=sessList().filter(s=>s.date===S.selDate&&(entries(s).length||(s.extra||[]).length)),sd=pkey(S.selDate);
   const logged=sel.map(s=>{const P=S.programs[s.prog],open=P&&!isFinished(s,buildSteps(sessRows(P,s.date,s)).length);
     return `<div class="row"><h2 style="margin:0">${esc(s.program||'Workout')}</h2><span class="spacer"></span><span class="chip${open?'':' acc'}">${open?'In progress':'Done'}</span></div><p class="mute small" style="margin-bottom:6px">${esc(s.title||DAYL[s.day])} · week ${s.week} · ${entries(s).length} sets${s.endedAt?` · ${Math.max(1,Math.round((s.endedAt-s.startedAt)/60000))} min`:' · in progress'}</p>${detail(s)}<div class="row">${open?`<button class="btn" data-a="logday" data-v="${P.id}|${s.date}">Resume</button>`:''}<span class="spacer"></span><button class="link" data-a="delsess" data-v="${esc(s.key)}">${S.armed===s.key?'Tap again to delete':'Delete'}</button></div>`});
   // Planned workouts for that day that weren't logged.
@@ -917,7 +935,8 @@ function vHistory(){
   });
   const items=[...logged,...planList];
   const selHtml=`<div class="lab" style="margin-bottom:8px">${esc(sd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</div>`+
-    (items.length?items.join('<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">'):`<p class="mute">Nothing logged or planned.</p>`);
+    (items.length?items.join('<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">'):`<p class="mute">Nothing logged or planned.</p>`)+
+    (S.selDate<=tk&&progList().length?`<button class="btn ghost block addx" data-a="addx">+ Add exercise</button>`:'');
   return {html:`<div class="row" style="margin:10px 0 14px"><h1>This week</h1><span class="spacer"></span><button class="btn ghost" data-a="exphist">Export CSV</button></div>
   <div class="week">${week}</div>
   <div class="stats" style="margin-top:10px"><div class="card"><div class="lab">Workouts</div><div class="big">${wsess.length}${planned?`<span class="mute" style="font-size:18px">/${planned}</span>`:''}</div></div><div class="card"><div class="lab">Sets</div><div class="big">${we.length}</div></div><div class="card"><div class="lab">Volume · ${unit()}</div><div class="big">${Math.round(vol).toLocaleString()}</div></div></div>
@@ -961,7 +980,65 @@ function progCard(P){
    <p class="mute small">${P.rows.length} exercise slots · ${DAYS.filter((_,i)=>P.rows.some(r=>r.day===i)).join(', ')}</p>
    <div class="row" style="flex-wrap:wrap"><label class="lab" for="st_${P.id}" style="flex:1 1 120px">Start date</label><input id="st_${P.id}" type="date" value="${esc(P.startDate)}" data-a="pstart" data-v="${P.id}"></div>
    <p class="small">${when}.</p>
+   <button class="btn block" data-a="edit" data-v="${P.id}">Edit exercises</button>
    <div class="row">${actions}<button class="btn ghost" style="flex:1" data-a="expprog" data-v="${P.id}">Export</button><button class="btn ghost" style="flex:1" data-a="delprog" data-v="${P.id}">${arm('del')?'Tap again':'Delete'}</button></div></div>`;
+}
+/* ---------- program editor ----------
+   Edits the program's rows (every week uses them). Logged workouts keep what was logged. */
+function vEdit(){
+  const P=S.programs[S.editId];if(!P){S.view='program';return vProgram()}
+  const d=S.editDay??0,rows=P.rows.map((r,k)=>[r,k]).filter(([r])=>r.day===d);
+  const title=(P.rows.find(r=>r.day===d&&r.title)||{}).title||'';
+  const days=DAYS.map((n,i)=>{const c=P.rows.filter(r=>r.day===i).length;return `<button class="day${c?' has':''}" aria-pressed="${i===d}" data-a="eday" data-v="${i}">${n}<b>${c||'–'}</b></button>`}).join('');
+  const list=rows.length?`<div class="card">${rows.map(([r,k],n)=>`<div class="erow"><div class="ix">${n+1}</div><button class="erow-b" data-a="erow" data-v="${k}"><div class="nm">${esc(r.ex)}</div><div class="meta"><span><b>${r.sets}</b> × <b>${esc(repsTxt(r))}</b></span>${r.weight?`<span>${esc(r.weight)}${isNum(r.weight)?' '+unit():''}</span>`:''}${r.rest?`<span>Rest ${fmtRest(r.rest)}</span>`:''}${r.ss?`<span class="chip">Superset ${esc(r.ss)}</span>`:''}${r.drop?'<span class="chip">Drop</span>':''}${r.weeks&&r.weeks!==P.weeks?`<span>${r.weeks} wk</span>`:''}</div></button>
+      <div class="emv"><button class="iconbtn" data-a="emove" data-v="${k}:-1" aria-label="Move ${esc(r.ex)} up"${n?'':' disabled'}>↑</button><button class="iconbtn" data-a="emove" data-v="${k}:1" aria-label="Move ${esc(r.ex)} down"${n<rows.length-1?'':' disabled'}>↓</button></div></div>`).join('')}</div>`
+    :`<div class="card empty"><p class="mute">Nothing on ${DAYL[d]}, so it’s a rest day.</p></div>`;
+  return {html:`<div class="row" style="margin:10px 0 4px"><button class="iconbtn" data-a="edone" aria-label="Back to programs">‹</button><h1 style="flex:1;margin:0">Edit program</h1></div>
+    <p class="mute small" style="margin-bottom:4px">${esc(P.name)} · changes apply to every week. Workouts you’ve logged stay as they are.</p>
+    <div class="days" role="group" aria-label="Day of week">${days}</div>
+    <div style="margin-bottom:12px"><label class="lab" for="eTitle">Workout name for ${DAYL[d]}</label><input id="eTitle" class="txt" data-a="etitle" value="${esc(title)}" placeholder="${rows.length?'e.g. Upper Body':'Add an exercise first'}" maxlength="80"${rows.length?'':' disabled'}></div>
+    ${list}
+    <button class="btn ghost block addx" data-a="eadd">+ Add exercise to ${DAYL[d]}</button>
+    <details class="card" style="margin-top:14px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">Edit as CSV</summary>
+      <p class="mute small" style="margin:4px 0 8px">The whole program as CSV. Saving replaces every day’s exercises; the name and start date stay.</p>
+      <textarea id="eCsv" spellcheck="false">${esc(programCSV(P).replace(/^﻿/,''))}</textarea><div id="eCsvMsg"></div>
+      <button class="btn block" style="margin-top:8px" data-a="ecsv">Save CSV</button></details>`,
+    dock:`<button class="btn pri huge block" data-a="edone">Done</button>`};
+}
+function rowSheet(k){
+  const P=S.programs[S.editId];if(!P)return;
+  const isNew=k<0,r=isNew?{day:S.editDay??0,ex:'',sets:3,reps:'10',weight:'',rest:90,ss:'',notes:'',weeks:P.weeks||0,bar:null,plates:null,drop:false}:P.rows[k];
+  const f=(id,lab,val,extra)=>`<div style="flex:1;min-width:0"><label class="lab" for="${id}">${lab}</label><input id="${id}" class="txt" value="${esc(val??'')}" ${extra||''}></div>`;
+  sheet(`<h2>${isNew?'Add exercise':'Edit exercise'}</h2>
+   <div class="stack" style="margin-top:10px">
+   ${f('erEx','Exercise',r.ex,'maxlength="60" list="axList" autocomplete="off"')}${exList()}
+   <div class="row">${f('erSets','Sets',r.sets,'type="number" inputmode="numeric" min="1" max="20"')}${f('erReps','Reps',r.reps,'maxlength="12" placeholder="8, 6-8, failure"')}${f('erW','Weight',r.weight,'maxlength="12" placeholder="135 or BW"')}</div>
+   <div class="row">${f('erRest','Rest',r.rest?r.rest+'s':'','maxlength="8" placeholder="none"')}${f('erSs','Superset',r.ss,'maxlength="4" placeholder="e.g. 1"')}${f('erWk','Weeks',r.weeks||'','type="number" inputmode="numeric" min="0" placeholder="all"')}</div>
+   <div><label class="lab" for="erNotes">Notes</label><textarea id="erNotes" style="min-height:70px;font:inherit">${esc(r.notes||'')}</textarea></div>
+   <div class="row">${f('erBar','Bar / base ('+unit()+')',r.bar??'','type="number" inputmode="decimal" placeholder="'+defBar()+'"')}<div style="flex:1"><label class="lab" for="erDay">Day</label><select id="erDay" style="width:100%">${DAYL.map((n,i)=>`<option value="${i}"${i===r.day?' selected':''}>${n}</option>`).join('')}</select></div></div>
+   <label class="chk"><input type="checkbox" id="erPl"${r.plates?' checked':''}> Open the plate calculator by default</label>
+   <label class="chk"><input type="checkbox" id="erDrop"${r.drop?' checked':''}> Last set is a drop set</label>
+   <p class="warn" id="erMsg" hidden></p></div>
+   <div class="row" style="margin-top:14px">${isNew?'':`<button class="btn ghost" data-a="edel" data-v="${k}">${S.armed==='erow'+k?'Tap again to delete':'Delete'}</button>`}<span class="spacer"></span><button class="btn" data-a="closesheet">Cancel</button><button class="btn pri" data-a="esave" data-v="${k}">${isNew?'Add':'Save'}</button></div>`);
+}
+const progWeeks=P=>{P.weeks=Math.max(0,...P.rows.map(r=>r.weeks||0))};
+// The day's workout name lives on one row of that day; keep it there when rows move or go.
+function keepTitle(P,day,title){if(!title)return;const rs=P.rows.filter(r=>r.day===day);if(rs.length&&!rs.some(r=>r.title))rs[0].title=title}
+function saveRow(k){
+  const P=S.programs[S.editId];if(!P)return;
+  const g=id=>($('#'+id)?.value||'').trim(),msg=$('#erMsg'),say=m=>{msg.textContent=m;msg.hidden=false};
+  const ex=g('erEx');if(!ex){say('Type an exercise name.');return}
+  const day=Number(g('erDay')),old=k>=0?P.rows[k]:null;
+  if(P.rows.some((r,i)=>i!==k&&r.day===day&&exKey(r.ex)===exKey(ex))){say(`${ex} is already on ${DAYL[day]}.`);return}
+  const r={day,title:old&&old.day===day?old.title||'':'',ex,sets:Math.min(Math.max(parseInt(g('erSets'))||1,1),20),reps:g('erReps'),weight:g('erW'),rest:parseRest(g('erRest')),
+    ss:g('erSs').toUpperCase(),notes:$('#erNotes').value.trim(),weeks:Math.max(0,parseInt(g('erWk'))||0),bar:isNum(g('erBar'))?Number(g('erBar')):null,plates:$('#erPl').checked?true:null,drop:$('#erDrop').checked};
+  if(old&&old.day===day)P.rows[k]=r;
+  else{
+    if(old)P.rows.splice(k,1);
+    const last=P.rows.map(x=>x.day).lastIndexOf(day);P.rows.splice(last<0?P.rows.length:last+1,0,r);
+    if(old)keepTitle(P,old.day,old.title);
+  }
+  progWeeks(P);saveMeta();closeSheet();S.editDay=day;render();toast(old?'Saved':`Added ${ex}`);
 }
 function vProgram(){
   const ps=progList(),by=k=>ps.filter(P=>statusOf(P)===k);
@@ -1037,13 +1114,32 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT'&&b.type==='file'||b.tagName==='SELECT'||b.type==='date')return;
   const a=b.dataset.a,v=b.dataset.v;
-  if(a!=='delsess'&&a!=='wipe'&&a!=='delprog'&&a!=='endprog')S.armed=null;
+  if(a!=='delsess'&&a!=='wipe'&&a!=='delprog'&&a!=='endprog'&&a!=='edel')S.armed=null;
   switch(a){
     case 'tab':S.view=v;if(v==='today')S.run=null;render();scrollTo(0,0);break;
     case 'day':S.selDay=Number(v);render();break;
     case 'start':startRun();break;
     case 'logday':{const[id,date]=v.split('|'),P=S.programs[id];if(P)startRun(P,date,'history');break}
     case 'addx':addSheet();break;
+    case 'edit':{const P=S.programs[v];if(!P)break;S.editId=v;const t=dow(today());S.editDay=P.rows.some(r=>r.day===t)?t:(P.rows[0]?.day??0);S.view='edit';render();scrollTo(0,0);break}
+    case 'edone':S.view='program';render();scrollTo(0,0);break;
+    case 'eday':S.editDay=Number(v);render();break;
+    case 'erow':rowSheet(Number(v));break;
+    case 'eadd':rowSheet(-1);setTimeout(()=>$('#erEx')?.focus(),60);break;
+    case 'esave':saveRow(Number(v));break;
+    case 'edel':{const P=S.programs[S.editId],k=Number(v);if(!P)break;
+      if(S.armed==='erow'+k){const[r]=P.rows.splice(k,1);keepTitle(P,r.day,r.title);progWeeks(P);saveMeta();S.armed=null;closeSheet();render();toast(`Removed ${r.ex}`)}
+      else{S.armed='erow'+k;b.textContent='Tap again to delete'}break}
+    case 'emove':{const P=S.programs[S.editId];if(!P)break;const[k,dir]=v.split(':').map(Number),r=P.rows[k];
+      const same=P.rows.map((x,i)=>[x,i]).filter(([x])=>x.day===r.day).map(([,i])=>i),pos=same.indexOf(k),j=same[pos+dir];
+      if(j==null)break;
+      // keep the day's workout name on the first row
+      const t=P.rows[same[0]].title;P.rows[k]=P.rows[j];P.rows[j]=r;same.forEach(i=>P.rows[i].title='');P.rows[same[0]].title=t||'';
+      saveMeta();render();break}
+    case 'ecsv':{const P=S.programs[S.editId],box=$('#eCsvMsg');if(!P)break;
+      try{const {program,warn}=buildProgram($('#eCsv').value,P.name);P.rows=program.rows;P.weeks=program.weeks;saveMeta();render();scrollTo(0,0);
+        toast('Program saved');if(warn.length)sheet(`<h2>Some rows were skipped</h2><div class="stack small">${warn.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}</div><button class="btn pri block" style="margin-top:14px" data-a="closesheet">OK</button>`)}
+      catch(err){box.innerHTML=`<p class="warn">${esc(err.message)}</p>`}break}
     case 'addok':addExercise();break;
     case 'cardiook':addCardio();break;
     case 'axc':document.querySelectorAll('.cardio .pchip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));break;
@@ -1091,6 +1187,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.a==='file'&&t.files[0]){const f=t.files[0];f.text().then(x=>doImport(x,f.name.replace(/\.(csv|tsv|txt)$/i,'')))}
   if(t.dataset.a==='histfile'&&t.files[0]){t.files[0].text().then(x=>{try{const r=importHistory(x);toast(`Restored ${r.n} sets from ${r.sessions} workouts`);render()}catch(err){const m=$('#histmsg');if(m)m.innerHTML=`<p class="warn">${esc(err.message)}</p>`}})}
+  if(t.dataset.a==='etitle'){const P=S.programs[S.editId];if(P){const v=t.value.trim();P.rows.filter(r=>r.day===S.editDay).forEach((r,i)=>r.title=i?'':v);saveMeta();toast('Workout name saved')}}
   if(t.dataset.a==='units'){S.settings.units=t.value;saveMeta();render()}
   if(t.dataset.a==='theme'){S.settings.theme=t.value;saveMeta();applyTheme()}
   if(t.dataset.a==='pstart'&&t.value&&S.programs[t.dataset.v]){S.programs[t.dataset.v].startDate=t.value;pickProg();saveMeta();render();toast('Start date saved')}
@@ -1121,7 +1218,7 @@ function onBack(){
   if(!$('#sheet').hidden){closeSheet();return}
   if(rest){endRest(false);return}
   if(S.view==='workout'){leaveSheet();return}
-  if(S.view!=='today'){S.run=null;S.view=S.view==='done'?(S.ret||'today'):'today';render();scrollTo(0,0);return}
+  if(S.view!=='today'){S.run=null;S.view=S.view==='done'?(S.ret||'today'):S.view==='edit'?'program':'today';render();scrollTo(0,0);return}
   nat('App','minimizeApp');
 }
 
