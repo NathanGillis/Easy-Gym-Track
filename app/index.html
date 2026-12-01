@@ -1193,23 +1193,72 @@ function saveSessEdit(key){
 }
 /* ---------- program ---------- */
 const TEMPLATE=`day,workout,exercise,sets,reps,weight,rest,superset,notes,weeks,bar,plates,dropset
-Mon,Lower Body (Squat & Hinge),Back squat,4,6-8,185,120,,"Brace hard, 1s pause at the bottom",8,45,yes,
-Mon,,Romanian deadlift,3,10,135,90,,Soft knees; feel the hamstrings,8,45,yes,
-Mon,,Walking lunge,3,12,40,,1,12 per leg,8,,,
-Mon,,Hanging knee raise,3,failure,,60,1,No swinging,8,,,
-Tue,Upper Body (Strength & Core Machines),Bench press,4,5,155,120,,Shoulder blades pinned,8,45,yes,yes
-Tue,,Chest-supported row,4,10,60,90,,,8,,,
-Tue,,Incline DB press,3,10,50,,1,,8,,,
-Tue,,Lat pulldown,3,12,100,75,1,Pull to upper chest,8,,,yes
-Thu,Lower Body (Pull & Machines),Deadlift,3,5,225,150,,Reset each rep,8,45,yes,
-Thu,,Leg press,3,12,270,90,,Sled weighs 100 lb,8,100,yes,
-Thu,,Leg curl,3,12,70,,1,,6,,,
-Thu,,Calf raise,3,15,90,60,1,2s squeeze at top,6,,,
-Fri,Upper Body (Press & Arms),Overhead press,4,6,95,120,,Glutes tight,8,45,yes,
-Fri,,Pull-up,4,6-8,bodyweight,90,1,Add weight when you hit 8,8,,,
-Fri,,Lateral raise,3,15,15,,1,,8,,,yes
-Fri,,Cable curl,3,12,40,,2,,8,,,
-Fri,,Triceps pushdown,3,12,50,60,2,,8,,,`;
+Monday,Upper Body,Bench Press Machine,4,6-8,,120,,"- **Tips:** *Plant feet firmly, keep upper back pinned against the pad, and press smoothly while maintaining control.*
+- **Common Mistakes:** *Bouncing the weight off the chest, flaring elbows out too wide, or lifting hips off the seat.*",6,,Yes,No
+Monday,Upper Body,Wide-Grip Lat Pulldown,3,8-10,,0,1,"- **Tips:** *Pull smoothly to the upper chest, leading with your elbows and engaging your lats.*
+- **Common Mistakes:** *Using excessive momentum, pulling with the biceps instead of the back, or pulling behind the neck.*",6,,No,No
+Monday,Upper Body,Narrow Seated Cable Row,3,8-10,,90,1,"- **Tips:** *Keep a slight bend in the knees, maintain a tall chest, and pull the V-bar to your lower abdomen (**Drop Set** on Set 3).*
+- **Common Mistakes:** *Rounding the lower back, shrugging shoulders up toward the ears, or using body momentum to jerk the weight.*",6,,No,Yes
+Monday,Upper Body,Smith Machine Shoulder Press,3,8-10,,90,,"- **Tips:** *Sit upright with core braced tightly, pressing the bar overhead in a straight path.*
+- **Common Mistakes:** *Arching the lower back excessively, hyperextending elbows at the top, or letting the bar drift too far forward.*",6,15,Yes,No
+Monday,Upper Body,Preacher Curl Machine,3,10-12,,0,2,"- **Tips:** *Isolate biceps by keeping your chest and upper arms flat against the pad through the full range of motion (**Drop Set** on Set 3).*
+- **Common Mistakes:** *Lifting the elbows off the pad, using body swing, or cutting the negative movement short.*",6,,No,Yes
+Monday,Upper Body,Tricep Dips (Assisted or Bench),3,10-12,,60,2,"- **Tips:** *Keep elbows tucked close to your body and achieve a full extension lockout at the top.*
+- **Common Mistakes:** *Flaring elbows outward, dropping too low and stressing the shoulder joints, or failing to lock out fully.*",6,,No,No
+Tuesday,Lower Body,Multi-Stance Heavy Leg Press,4,18-24,,120,,"- **Tips:** *Perform 6–8 Wide/Sumo reps, then 6–8 Hip-Width reps, then 6–8 Narrow stance reps per set while keeping knees tracking over toes.*
+- **Common Mistakes:** *Locking out knees violently at the top, letting heels lift off the platform, or letting the lower back round off the pad.*",6,,Yes,No
+Tuesday,Lower Body,Leg Extension Machine,3,10-12,,0,3,"- **Tips:** *Extend knees fully and squeeze quads hard at peak contraction (**Drop Set** on Set 3).*
+- **Common Mistakes:** *Using momentum to swing the weight up or lifting glutes off the seat.*",6,,No,Yes
+Tuesday,Lower Body,Lying or Seated Hamstring Curl,3,10-12,,90,3,"- **Tips:** *Maintain full range of motion with a controlled eccentric negative movement on the way down.*
+- **Common Mistakes:** *Allowing hips to rise off the pad during the curl or letting the weight stack slam down.*",6,,No,No
+Tuesday,Lower Body,Heel-Elevated DB Goblet Squats,3,10-12,,0,4,"- **Tips:** *Elevate heels on 5–10 lb weight plates for deeper knee flexion and an upright torso.*
+- **Common Mistakes:** *Leaning excessively forward or letting knees cave inward (valgus collapse).*",6,,No,No
+Tuesday,Lower Body,Heavy DB Sumo Squats,3,10,,90,4,"- **Tips:** *Maintain a wide stance with toes pointed outwards using the dumbbell, keeping your chest up.*
+- **Common Mistakes:** *Allowing knees to drift inward or rounding the upper back.*",6,,No,No
+Tuesday,Lower Body,Calf Raises (Leg Press / Standing),4,12-15,,60,,"- **Tips:** *Pause for 1 full second at the bottom stretch position and push through the balls of your feet.*
+- **Common Mistakes:** *Bouncing through reps too quickly without a full stretch or failing to get full ankle extension.*",6,,No,No
+Wednesday,Push,Incline Dumbbell Chest Press,4,6-8,,90,,"- **Tips:** *Press dumbbells upward with a slight inward convergence while keeping wrists stacked over elbows.*
+- **Common Mistakes:** *Flaring elbows past 75 degrees, bouncing weights at the bottom, or not controlling the descent.*",6,,No,No
+Wednesday,Push,Pec Deck Machine (Chest Flyes),3,12-15,,0,5,"- **Tips:** *Squeeze pectorals firmly at the center point with a slight bend in the elbows (**Drop Set** on Set 3).*
+- **Common Mistakes:** *Opening arms too wide past shoulder level (risking shoulder strain) or turning it into a press.*",6,,No,Yes
+Wednesday,Push,Reverse Pec Deck (Rear Delts),3,12-15,,90,5,"- **Tips:** *Keep chest flat against the pad and sweep arms wide back to isolate rear delts.*
+- **Common Mistakes:** *Using traps or momentum to yank the weight backward instead of sweeping wide.*",6,,No,No
+Wednesday,Push,DB Lateral Raises,3,12,,0,6,"- **Tips:** *Use strict form with lighter dumbbells, leading slightly with your elbows.*
+- **Common Mistakes:** *Swinging the torso, lifting weights above shoulder height, or shrugging traps.*",6,,No,No
+Wednesday,Push,Cable Front Raises,3,12,,90,6,"- **Tips:** *Use a low cable pulley attachment and push near muscular failure with a controlled descent.*
+- **Common Mistakes:** *Using body momentum or leaning backward to heave the weight up.*",6,,No,No
+Wednesday,Push,DB Skullcrushers,3,10-12,,0,7,"- **Tips:** *Perform lying on a flat bench, lowering dumbbells carefully to the sides of your forehead.*
+- **Common Mistakes:** *Allowing elbows to flare outward or turning the movement into a press.*",6,,No,No
+Wednesday,Push,Cable Rope Tricep Finisher,3,15,,60,7,"- **Tips:** *Focus on high-rep tricep burnout, spreading the rope apart at the bottom for an intense contraction.*
+- **Common Mistakes:** *Moving upper arms forward and backward instead of keeping them pinned at your sides.*",6,,No,No
+Thursday,Pull,Back Row Machine / Chest-Supported,4,8-10,,90,,"- **Tips:** *Drive elbows back firmly during the pull, squeezing shoulder blades together (**Drop Set** on Set 4).*
+- **Common Mistakes:** *Shrugging shoulders up, using body momentum, or failing to pull through the elbows.*",6,,No,Yes
+Thursday,Pull,Single-Arm Cable Lat Pulldown,3,8,,0,8,"- **Tips:** *Use a single D-handle attachment per side, pulling down and slightly across to engage the lower lats.*
+- **Common Mistakes:** *Twisting the torso excessively or pulling straight down with the arm only.*",6,,No,No
+Thursday,Pull,Inclined Bench Dumbbell Row,3,10-12,,90,8,"- **Tips:** *Chest-supported face down on an incline bench for strict upper back isolation.*
+- **Common Mistakes:** *Letting shoulders slump forward at the bottom or jerking the weights up.*",6,,No,No
+Thursday,Pull,Straight-Arm Lat Pulldown,3,12-15,,0,9,"- **Tips:** *Maintain a slight arm bend while sweeping the attachment down to your hips.*
+- **Common Mistakes:** *Bending elbows into a tricep pushdown or using momentum from the hips.*",6,,No,No
+Thursday,Pull,Cable Rope Face Pulls + Shrugs,3,12-15,,60,9,"- **Tips:** *Pull the rope attachment directly towards your forehead, pulling elbows high and wide.*
+- **Common Mistakes:** *Pulling too low toward the chest or using too much weight, leading to body English.*",6,,No,No
+Thursday,Pull,Machine Bicep Curl,3,10-12,,0,10,"- **Tips:** *Keep strict arm placement on the preacher machine pad, squeezing hard at the top (**Drop Set** on Set 3).*
+- **Common Mistakes:** *Lifting elbows off the pad or using body swing on heavy reps.*",6,,No,Yes
+Thursday,Pull,Cable Rope Hammer Curls,3,12,,60,10,"- **Tips:** *Use a neutral hand grip using the rope on an adjacent low pulley.*
+- **Common Mistakes:** *Swinging the torso or letting wrists bend backward.*",6,,No,No
+Friday,Lower Body,Smith Machine Romanian Deadlift,4,8-10,,120,,"- **Tips:** *Hinge hips backward to achieve a deep hamstring stretch while keeping the bar close to your legs.*
+- **Common Mistakes:** *Rounding the lower back, bending knees too much (turning it into a squat), or looking up.*",6,15,Yes,No
+Friday,Lower Body,Barbell or Smith Hip Thrusts,3,10,,90,,"- **Tips:** *Hold peak contraction at the top for 2 seconds with a controlled negative descent.*
+- **Common Mistakes:** *Hyperextending the lower back at the top instead of driving through the glutes, or placing feet incorrectly.*",6,15,Yes,No
+Friday,Lower Body,Smith Machine Bulgarian Split Squats,3,8-10,,0,11,"- **Tips:** *Elevate your rear foot on a flat bench behind the Smith bar, keeping your front shin vertical.*
+- **Common Mistakes:** *Taking too short a stance (stressing the knee) or leaning too far forward.*",6,15,Yes,No
+Friday,Lower Body,Curtsy Lunges (BW or Light DB),3,10,,90,11,"- **Tips:** *Step your working leg behind and across at an angle while keeping your torso upright and front knee stable.*
+- **Common Mistakes:** *Losing balance, twisting the front knee inward, or stepping too wide.*",6,,No,No
+Friday,Lower Body,Cable Glute Kickbacks,3,10-12,,0,12,"- **Tips:** *Attach an ankle strap to a low cable pulley, kicking straight back and squeezing the glute.*
+- **Common Mistakes:** *Arching the lower back excessively or using momentum to swing the leg.*",6,,No,No
+Friday,Lower Body,Banded Abductor Walks / Seated,3,failure,,60,12,"- **Tips:** *Place a resistance band around your knees and push outward continuously to failure.*
+- **Common Mistakes:** *Letting knees cave inward or taking steps that are too small.*",6,,No,No
+Friday,Lower Body,Cable Ab Crunches,3,15-20,,60,,"- **Tips:** *Kneel facing a high cable pulley using a rope attachment, curling your ribcage toward your pelvis.*
+- **Common Mistakes:** *Pulling down with your arms and hip flexors instead of flexing your abs.*",6,,No,No`;
 const fmtDay=k=>pkey(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
 function progCard(P){
   const t=today(),st=statusOf(P),w=weekOf(t,P),e=endOf(P);
@@ -1520,7 +1569,7 @@ document.addEventListener('click',e=>{
     case 'mon':S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()+Number(v),1);render();break;
     case 'seldate':S.selDate=v;{const d=pkey(v);S.calMonth=new Date(d.getFullYear(),d.getMonth(),1)}render();break;
     case 'delsess':if(S.armed===v){delSession(v);S.armed=null}else S.armed=v;render();break;
-    case 'sample':doImport(TEMPLATE,'Upper / Lower · sample');break;
+    case 'sample':doImport(TEMPLATE,'Six Weeks Strength · sample');break;
     case 'paste':{const t=$('#paste').value;if(t.trim())doImport(t,'Pasted program');break}
     case 'copytpl':copyText(TEMPLATE).then(ok=>toast(ok?'Full template copied':'Couldn’t copy. Use “Save template” instead'));break;
     case 'savetpl':saveFile('gym-program-template.csv',TEMPLATE);break;
@@ -1613,7 +1662,7 @@ function onBack(){
 /* ---------- updates ----------
    The only time the app goes online: on launch (unless turned off) and when you tap "Check for updates",
    it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.18.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.19.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
