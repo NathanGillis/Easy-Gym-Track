@@ -49,7 +49,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .top{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
 .brand{font:700 15px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
 .brand svg{width:26px;height:14px}
-.sync{margin-left:auto;font-size:13px;color:var(--mute)}
 main{flex:1;padding:6px 18px calc(110px + var(--sab))}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:var(--sab);z-index:5}
 .tabs button{flex:1;max-width:186px;min-height:58px;font-weight:600;font-size:14px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -228,6 +227,12 @@ pre{overflow-x:auto;background:var(--card2);padding:10px;border-radius:10px;font
 .warn{border-left:4px solid var(--acc);padding:8px 12px;background:var(--card2);border-radius:0 10px 10px 0;font-size:14px}
 .sx-list{display:flex;flex-direction:column;gap:12px}
 .ed{display:flex;flex-direction:column;gap:14px}
+.st-list{display:flex;flex-direction:column;gap:8px}
+.st-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding:12px 14px;border-radius:12px;background:var(--card2)}
+.st-row[hidden]{display:none}
+.st-h{grid-column:1/-1;display:flex;flex-direction:column;margin-bottom:4px}.st-h b{font-size:17px}.st-h span{font-size:13px;color:var(--mute)}
+.st-v{display:flex;flex-direction:column}.st-v .lab{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600}
+.st-v b{font:700 24px/1.1 "Barlow Condensed",sans-serif}.st-v small{font-size:13px;color:var(--mute)}
 .hnote{font-size:14px;color:var(--mute);font-style:italic;margin-top:2px}
 .ed-row.cardio .ed-note{grid-column:3;min-height:44px;text-align:left;font:15px/1.2 Barlow,system-ui,sans-serif}.ed-h{font-weight:700;margin-bottom:4px}
 .ed-row{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center;margin-top:6px}
@@ -259,7 +264,6 @@ pre{overflow-x:auto;background:var(--card2);padding:10px;border-radius:10px;font
 <div class="app">
   <header class="top">
     <div class="brand"><svg viewBox="0 0 52 28" aria-hidden="true"><rect x="0" y="12" width="52" height="4" rx="2" fill="currentColor"/><rect x="13" y="2" width="6" height="24" rx="2" style="fill:var(--acc)"/><rect x="33" y="2" width="6" height="24" rx="2" style="fill:var(--acc)"/><rect x="8" y="6" width="3" height="16" rx="1" fill="currentColor"/><rect x="41" y="6" width="3" height="16" rx="1" fill="currentColor"/></svg>Easy Gym Track</div>
-    <span class="sync" id="sync">On this device only</span>
   </header>
   <main id="view"></main>
   <div class="dock" id="dock" hidden><div id="dockIn"></div></div>
@@ -968,7 +972,7 @@ function vDone(){
   const s=S.run?.s||S.sessions[S.doneKey];if(!s){S.view='today';return vToday()}
   const e=entries(s),vol=e.reduce((a,x)=>a+(x.reps||0)*(x.weight||0),0);
   // A cardio-only day's time is the cardio minutes, not how long the app was open.
-  const mins=e.length&&e.every(x=>x.cardio)?e.reduce((a,x)=>a+(Number(x.reps)||0),0):s.endedAt?Math.max(1,Math.round((s.endedAt-s.startedAt)/60000)):0;
+  const mins=s.past?'–':e.length&&e.every(x=>x.cardio)?e.reduce((a,x)=>a+(Number(x.reps)||0),0):s.endedAt?Math.max(1,Math.round((s.endedAt-s.startedAt)/60000)):0;
   return {html:`<div style="padding-top:20px"><div class="chip acc">${s.program?esc(s.program)+' · ':''}Week ${s.week} · ${DAYL[s.day]}</div><h1 style="font-size:46px;margin:10px 0 ${s.title?'4px':'18px'}">Workout complete</h1>${s.title?`<p class="wtitle" style="margin-bottom:18px">${esc(s.title)}</p>`:''}
   <div class="stats"><div class="card"><div class="lab">Sets</div><div class="big">${e.length}</div></div><div class="card"><div class="lab">Volume</div><div class="big">${Math.round(vol).toLocaleString()}</div><div class="lab">${unit()}</div></div><div class="card"><div class="lab">Time</div><div class="big">${mins}</div><div class="lab">min</div></div></div>
   <div class="card" style="margin-top:14px">${detail(s)}</div></div>`,dock:`<button class="btn pri huge block" data-a="home">Back to ${S.ret==='history'?'history':'today'}</button>`};
@@ -1028,13 +1032,13 @@ function vHistory(){
     cells+=`<button class="cd${done?' done':pl?' planned':''}${k===tk?' today':''}${k===S.selDate?' sel':''}" data-a="seldate" data-v="${k}" aria-label="${k}${done?', workout logged':''}">${d}</button>`}
   const sel=sessList().filter(s=>s.date===S.selDate&&(entries(s).length||(s.extra||[]).length)),sd=pkey(S.selDate);
   const logged=sel.map(s=>{const P=S.programs[s.prog],open=P&&!isFinished(s,buildSteps(sessRows(P,s.date,s)).length);
-    return `<div class="row"><h2 style="margin:0">${esc(s.program||'Workout')}</h2><span class="spacer"></span><span class="chip${open?'':' acc'}">${open?'In progress':'Done'}</span></div><p class="mute small" style="margin-bottom:6px">${esc(s.title||DAYL[s.day])} · week ${s.week} · ${entries(s).length} sets${s.endedAt?` · ${Math.max(1,Math.round((s.endedAt-s.startedAt)/60000))} min`:' · in progress'}</p>${detail(s)}<div class="row">${open?`<button class="btn" data-a="logday" data-v="${P.id}|${s.date}">Resume</button>`:''}<span class="spacer"></span>${entries(s).length?`<button class="link" data-a="editsess" data-v="${esc(s.key)}" style="margin-right:14px">Edit</button>`:''}<button class="link" data-a="delsess" data-v="${esc(s.key)}">${S.armed===s.key?'Tap again to delete':'Delete'}</button></div>`});
+    return `<div class="row"><h2 style="margin:0">${esc(s.program||'Workout')}</h2><span class="spacer"></span><span class="chip${open?'':' acc'}">${open?'In progress':'Done'}</span></div><p class="mute small" style="margin-bottom:6px">${esc(s.title||DAYL[s.day])} · week ${s.week} · ${entries(s).length} sets${s.past?'':s.endedAt?` · ${Math.max(1,Math.round((s.endedAt-s.startedAt)/60000))} min`:' · in progress'}</p>${detail(s)}<div class="row">${open?`<button class="btn" data-a="logday" data-v="${P.id}|${s.date}">Resume</button>`:''}<span class="spacer"></span>${entries(s).length?`<button class="link" data-a="editsess" data-v="${esc(s.key)}" style="margin-right:14px">Edit</button>`:''}<button class="link" data-a="delsess" data-v="${esc(s.key)}">${S.armed===s.key?'Tap again to delete':'Delete'}</button></div>`});
   // Planned workouts for that day that weren't logged.
   const planList=progList().filter(P=>plannedFor(sd,P)&&!sel.some(s=>s.prog===P.id)).map(P=>{
     const w=weekOf(sd,P),rows=rowsFor(dow(sd),w,P),title=dayTitle(P,dow(sd),w),past=S.selDate<tk;
     return `<div class="row"><h2 style="margin:0">${esc(P.name)}</h2><span class="spacer"></span><span class="chip">${past?'Missed':'Planned'}</span></div><p class="mute small" style="margin-bottom:6px">${esc(title||DAYL[dow(sd)])} · week ${effWeek(w,P)} · ${buildSteps(rows).length} sets</p>
       <div class="plan">${groupsOf(rows).map(g=>`<div${g.ss?' class="ss"':''}>${g.ss?`<div class="ss-h">Superset ${esc(g.ss)}</div>`:''}${g.items.map(r=>`<div class="pl-row"><span>${esc(r.ex)}</span><b>${r.sets} × ${esc(repsTxt(r))}</b></div>`).join('')}</div>`).join('')}</div>
-      ${S.selDate<=tk?`<button class="btn pri block" style="margin-top:10px" data-a="logday" data-v="${P.id}|${S.selDate}">${past?'Log this workout':'Start workout'}</button>`:''}`;
+      ${S.selDate<=tk?`<button class="btn pri block" style="margin-top:10px" data-a="${past?'logpast':'logday'}" data-v="${P.id}|${S.selDate}">${past?'Log this workout':'Start workout'}</button>`:''}`;
   });
   const items=[...logged,...planList];
   const selHtml=`<div class="lab" style="margin-bottom:8px">${esc(sd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</div>`+
@@ -1064,6 +1068,48 @@ function editSessSheet(key){
   sheet(`<h2>Edit workout</h2><p class="mute small" style="margin-bottom:10px">${esc(s.program||'Workout')} · ${esc(fmtDay(s.date))}. Type <b>DS</b> in reps for a drop set, or <b>BW</b> in weight for bodyweight.</p>
     <div class="ed">${body}</div>
     <div class="row" style="margin-top:14px"><button class="btn block" data-a="closesheet">Cancel</button><button class="btn pri block" data-a="edsave" data-v="${esc(key)}">Save</button></div>`);
+}
+/* Log a past workout in one go: every planned set on one form, filled in with the same starting
+   reps and weight a live workout would suggest. Clear a set's reps to leave it out. */
+function logPastSheet(P,date){
+  const old=sessionFor(date,dow(pkey(date)),P),s=old&&!entries(old).length?old:newSession(P,date);
+  const rows=orderRows(sessRows(P,date,s),s);if(!rows.length)return;
+  S.pastLog={P:P.id,date,key:s.key,rows};
+  const u=unit(),probe={...s,log:{}};
+  const body=groupsOf(rows).map(g=>`<div class="ed-ex${g.ss?' ss':''}">${g.ss?`<div class="ss-h">Superset ${esc(g.ss)}</div>`:''}${g.items.map(r=>{
+    const bw=bwOn(r),ri=rows.indexOf(r);
+    return `<div class="ed-h">${esc(r.ex)} <span class="mute small" style="font-weight:500">· ${r.sets} × ${esc(repsTxt(r))}</span></div>`+Array.from({length:r.sets},(_,j)=>{
+      const n=j+1,ds=!!(r.drop&&n===r.sets),lab=`${esc(r.ex)} set ${n}`;
+      const rv=ds?'DS':startReps(r,n,probe),wv=bw?'BW':startWeight(r,n,probe);
+      return `<div class="ed-row"><span class="ed-n">Set ${n}</span>
+        <label><input class="txt" ${ED_TXT} data-r="${ri}" data-n="${n}" data-f="reps" value="${esc(rv??'')}" placeholder="–" aria-label="${lab} reps, or DS for a drop set"><i>reps</i></label>
+        <label><input class="txt" ${ED_TXT} data-r="${ri}" data-n="${n}" data-f="weight" value="${bw?'BW':esc(fmtW(wv))}" placeholder="–" aria-label="${lab} weight, or BW for bodyweight"><i>${u}</i></label></div>`}).join('')}).join('')}</div>`).join('');
+  sheet(`<h2>Log workout</h2><p class="mute small" style="margin-bottom:10px">${esc(P.name)} · ${esc(fmtDay(date))}. Filled in from your plan and past workouts, so change what was different. Clear the reps to leave a set out. Type <b>DS</b> in reps for a drop set, or <b>BW</b> in weight for bodyweight.</p>
+    <div class="ed">${body}</div>
+    <div class="row" style="margin-top:14px"><button class="btn block" data-a="closesheet">Cancel</button><button class="btn pri block" data-a="pastsave">Save workout</button></div>`);
+}
+function savePastLog(){
+  const L=S.pastLog,P=L&&S.programs[L.P];if(!P)return;
+  const inps=[...document.querySelectorAll('#sheetIn [data-r]')];
+  const ok=inp=>{const v=inp.value.trim(),f=inp.dataset.f;
+    return v===''||(isFinite(Number(v))&&Number(v)>=0)||(f==='reps'&&isDS(v))||(f==='weight'&&isBW(v))};
+  const bad=inps.filter(x=>!ok(x));
+  inps.forEach(x=>x.classList.toggle('bad',bad.includes(x)));
+  if(bad.length){bad[0].focus();toast('Use a number, DS for a drop set, or BW for bodyweight');return}
+  const val=(r,n,f)=>inps.find(x=>x.dataset.r==r&&x.dataset.n==n&&x.dataset.f===f).value.trim();
+  const s=S.sessions[L.key]||newSession(P,L.date);
+  // Time-stamp it on the day it happened, so it sits in the right place in your history.
+  const t0=pkey(L.date).getTime()+17*3600e3;let t=t0;
+  s.log={};
+  L.rows.forEach((r,ri)=>{for(let n=1;n<=r.sets;n++){
+    const rv=val(ri,n,'reps'),wv=val(ri,n,'weight'),ds=isDS(rv);
+    if(rv===''&&!ds)continue;
+    const bw=isBW(wv);
+    s.log[exKey(r.ex)+'#'+n]={ex:r.ex,set:n,reps:ds?null:Number(rv),weight:bw||wv===''?null:Number(wv),bw,target:r.reps,drop:ds,at:t+=90e3};
+  }});
+  if(!Object.keys(s.log).length){toast('Enter at least one set');return}
+  s.startedAt=t0;s.endedAt=t;s.finished=true;s.past=true;s.i=buildSteps(L.rows).length;
+  saveSession(s);S.pastLog=null;closeSheet();render();toast('Workout logged');
 }
 function saveSessEdit(key){
   const s=S.sessions[key];if(!s)return;
@@ -1207,11 +1253,47 @@ function colourSheet(){
     <div class="swatches" role="group" aria-label="App colour">${ACCENTS.map(([k,n,c])=>`<button class="swb" data-a="accent" data-v="${k}" aria-pressed="${cur===k}"><span class="sw" style="background:${c};color:${k==='graphite'?'#fff':inkFor(c)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>${n}</button>`).join('')}</div>
     <button class="btn pri block" style="margin-top:16px" data-a="closesheet">Done</button>`);
 }
+/* ---------- stats ----------
+   Per exercise, across every logged workout: the heaviest weight (PR) and an estimated one-rep max.
+   1RM uses the Epley formula, weight × (1 + reps / 30), on sets of 1–12 reps (higher reps overestimate). */
+const e1rm=(w,r)=>r===1?w:w*(1+r/30);
+function exStats(){
+  const m=new Map();
+  for(const s of Object.values(S.sessions))for(const e of entries(s)){
+    if(e.cardio)continue;
+    const k=exKey(e.ex),d=s.date;
+    let x=m.get(k);if(!x){x={name:e.ex,sets:0,last:d,pr:null,orm:null,bw:null};m.set(k,x)}
+    x.sets++;if(d>=x.last){x.last=d;x.name=e.ex}
+    const reps=rNum(e)?Number(e.reps):null;
+    if(wNum(e)){
+      const w=Number(e.weight);
+      if(!x.pr||w>x.pr.w||(w===x.pr.w&&(reps??-1)>(x.pr.reps??-1)))x.pr={w,reps,date:d,drop:!!e.drop};
+      if(reps>=1&&reps<=12){const v=e1rm(w,reps);if(!x.orm||v>x.orm.v)x.orm={v,w,reps,date:d}}
+    }else if(e.bw&&reps!=null&&(!x.bw||reps>x.bw.reps))x.bw={reps,date:d};
+  }
+  return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+function statsSheet(){
+  const list=exStats(),u=unit(),dt=k=>pkey(k).toLocaleDateString(undefined,{month:'short',day:'numeric',year:pkey(k).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
+  const row=x=>{
+    const pr=x.pr?`<b>${esc(fmtW(x.pr.w))} ${u}</b><small>${x.pr.drop&&x.pr.reps==null?'drop set':x.pr.reps!=null?'× '+x.pr.reps:''} · ${esc(dt(x.pr.date))}</small>`
+      :x.bw?`<b>BW × ${x.bw.reps}</b><small>best reps · ${esc(dt(x.bw.date))}</small>`:`<b>–</b><small>no weight logged</small>`;
+    const orm=x.orm?`<b>${esc(fmtW(Math.round(x.orm.v)))} ${u}</b><small>from ${esc(fmtW(x.orm.w))} × ${x.orm.reps}</small>`:`<b>–</b><small>${x.pr?'needs a set of 1–12 reps':'bodyweight'}</small>`;
+    return `<div class="st-row" data-n="${esc(x.name.toLowerCase())}"><div class="st-h"><b>${esc(x.name)}</b><span>Last done ${esc(dt(x.last))} · ${x.sets} set${x.sets===1?'':'s'}</span></div>
+      <div class="st-v"><span class="lab">Weight PR</span>${pr}</div><div class="st-v"><span class="lab">Est. 1RM</span>${orm}</div></div>`};
+  sheet(`<h2>Stats</h2>${list.length?`<p class="mute small" style="margin-bottom:10px">Your best for each exercise across all workouts. Est. 1RM uses the Epley formula on your best set of 1–12 reps.</p>
+    ${list.length>6?`<input id="statQ" class="txt" type="search" placeholder="Find an exercise" aria-label="Find an exercise" autocomplete="off" style="margin-bottom:10px">`:''}
+    <div class="st-list">${list.map(row).join('')}</div><p id="statNone" class="mute" hidden>No exercise matches.</p>`
+    :`<p class="mute">No workouts logged yet. Your personal records and estimated one-rep maxes show up here once you log some sets.</p>`}
+    <button class="btn block" style="margin-top:12px" data-a="closesheet">Close</button>`);
+  const q=$('#statQ');if(q)q.oninput=()=>{const t=q.value.trim().toLowerCase();let n=0;
+    document.querySelectorAll('.st-row').forEach(r=>{const on=!t||r.dataset.n.includes(t);r.hidden=!on;if(on)n++});$('#statNone').hidden=!!n};
+}
 function vProgram(){
   const ps=progList(),by=k=>ps.filter(P=>statusOf(P)===k);
   const act=by('active'),up=by('upcoming'),arc=by('archived');
   const sec=(h,list)=>list.length?`<h2 class="sech">${h}</h2>${list.map(progCard).join('')}`:'';
-  return {html:`<h1 style="margin:10px 0 14px">Programs</h1>${act.length?sec('Active',act):'<p class="mute" style="margin-bottom:12px">No active programs. Import one below.</p>'}${sec('Upcoming',up)}
+  return {html:`<div class="row" style="margin:10px 0 14px"><h1 style="flex:1;margin:0">Programs</h1><button class="btn" data-a="stats"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>Stats</button></div>${act.length?sec('Active',act):'<p class="mute" style="margin-bottom:12px">No active programs. Import one below.</p>'}${sec('Upcoming',up)}
   ${arc.length?`<details class="arch"><summary><h2 class="sech" style="margin:0">Archived</h2><span class="chip">${arc.length}</span></summary>${arc.map(progCard).join('')}</details>`:''}
   <div class="card stack" style="margin-top:14px"><h2>Add a program</h2><p class="mute small">Each CSV becomes its own program, and several can run at the same time. You’ll name it and pick a start date next.</p>
    <div class="row" style="flex-wrap:wrap"><label class="btn pri file">Choose CSV file<input type="file" accept=".csv,.tsv,.txt,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel" data-a="file"></label><button class="btn" data-a="sample">Load sample</button></div>
@@ -1278,8 +1360,11 @@ document.addEventListener('click',e=>{
     case 'tab':S.view=v;if(v==='today')S.run=null;render();scrollTo(0,0);break;
     case 'day':S.selDay=Number(v);render();break;
     case 'start':startRun();break;
+    case 'logpast':{const[id,date]=v.split('|'),P=S.programs[id];if(P)logPastSheet(P,date);break}
+    case 'pastsave':savePastLog(v);break;
     case 'logday':{const[id,date]=v.split('|'),P=S.programs[id];if(P)startRun(P,date,'history');break}
     case 'addx':addSheet();break;
+    case 'stats':statsSheet();break;
     case 'editsess':editSessSheet(v);break;
     case 'edsave':saveSessEdit(v);break;
     case 'wopts':optsSheet();break;
@@ -1423,7 +1508,7 @@ function onBack(){
 /* ---------- updates ----------
    The only time the app goes online: on launch (unless turned off) and when you tap "Check for updates",
    it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.14.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.15.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}

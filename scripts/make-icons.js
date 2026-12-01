@@ -1,26 +1,35 @@
-// Draws the app icon (barbell: big plates inside, smaller plates outside) and writes every size
-// the web app and Android app use. Run: node scripts/make-icons.js
+// Draws the app icon (white tile, rising bar chart in jade shades, black dumbbell on top) and writes
+// every size the web app and Android app use. Run: node scripts/make-icons.js
 const sharp = require('sharp');
 const path = require('path');
 const fs = require('fs');
 const root = path.join(__dirname, '..');
 const res = p => path.join(root, 'android/app/src/main/res', p);
 
-const BG_A = '#34d058', BG_B = '#047a4c';      // vibrant green gradient
-const BAR = '#ffffff', BIG = '#0d1b14', SMALL = '#ffd23f';
+const BG = '#ffffff';
+const JADE = ['#9be3c4', '#5fcf9f', '#00a86b', '#00865a', '#005f40'];   // light to deep jade
+const INK = '#111111';
 
-// The barbell on a 512 grid, scaled about the centre by `k`.
-function barbell(k) {
+// The art on a 512 grid, scaled about the centre by `k`.
+function art(k) {
+  // bar chart: five bars rising left to right, sitting on a soft baseline
+  const w = 56, gap = 18, x0 = 80, base = 404, hs = [118, 168, 218, 268, 318];
+  const bars = hs.map((h, i) => `<rect x="${x0 + i * (w + gap)}" y="${base - h}" width="${w}" height="${h}" rx="12" fill="${JADE[i]}"/>`).join('');
+  // dumbbell: heavy plates inside, smaller plates and end caps outside
+  const parts = [
+    [186, 242, 140, 28, 12],                         // handle
+    [146, 176, 42, 160, 14], [324, 176, 42, 160, 14], // inner plates
+    [112, 202, 32, 108, 12], [368, 202, 32, 108, 12], // outer plates
+    [96, 238, 18, 36, 7], [398, 238, 18, 36, 7],      // end caps
+  ];
+  const db = fill => parts.map(([x, y, w, h, r]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`).join('');
   return `<g transform="translate(256 256) scale(${k}) translate(-256 -256)">
-    <rect x="44" y="243" width="424" height="26" rx="13" fill="${BAR}"/>
-    <rect x="78" y="220" width="16" height="72" rx="6" fill="${BAR}"/>
-    <rect x="418" y="220" width="16" height="72" rx="6" fill="${BAR}"/>
-    <rect x="100" y="178" width="36" height="156" rx="12" fill="${SMALL}"/>
-    <rect x="376" y="178" width="36" height="156" rx="12" fill="${SMALL}"/>
-    <rect x="146" y="132" width="44" height="248" rx="15" fill="${BIG}"/>
-    <rect x="322" y="132" width="44" height="248" rx="15" fill="${BIG}"/>
-    <rect x="153" y="146" width="8" height="220" rx="4" fill="#ffffff" opacity=".14"/>
-    <rect x="329" y="146" width="8" height="220" rx="4" fill="#ffffff" opacity=".14"/>
+    <rect x="66" y="${base}" width="380" height="10" rx="5" fill="#d9efe5"/>
+    ${bars}
+    <g stroke="${BG}" stroke-width="16" stroke-linejoin="round">${db(BG)}</g>
+    ${db(INK)}
+    <rect x="152" y="186" width="7" height="140" rx="3.5" fill="#ffffff" opacity=".16"/>
+    <rect x="330" y="186" width="7" height="140" rx="3.5" fill="#ffffff" opacity=".16"/>
   </g>`;
 }
 // shape: 'full' (square, full bleed), 'rounded', 'circle'
@@ -28,14 +37,12 @@ function svg(k, shape) {
   const clip = shape === 'circle' ? '<circle cx="256" cy="256" r="256"/>'
     : shape === 'rounded' ? '<rect width="512" height="512" rx="112"/>' : '<rect width="512" height="512"/>';
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${BG_A}"/><stop offset="1" stop-color="${BG_B}"/></linearGradient>
-    <radialGradient id="h" cx=".3" cy=".2" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <clipPath id="c">${clip}</clipPath></defs>
-    <g clip-path="url(#c)"><rect width="512" height="512" fill="url(#g)"/><rect width="512" height="512" fill="url(#h)"/>${barbell(k)}</g></svg>`);
+    <defs><clipPath id="c">${clip}</clipPath></defs>
+    <g clip-path="url(#c)"><rect width="512" height="512" fill="${BG}"/>${art(k)}</g></svg>`);
 }
 const png = (k, shape, size, out, flatten) => {
   let img = sharp(svg(k, shape), { density: 72 * size / 512 * 4 }).resize(size, size);
-  if (flatten) img = img.flatten({ background: BG_B });
+  if (flatten) img = img.flatten({ background: BG });
   return img.png().toFile(out).then(() => console.log('wrote', path.relative(root, out), size));
 };
 
@@ -47,13 +54,13 @@ const png = (k, shape, size, out, flatten) => {
   await png(.62, 'full', 512, path.join(root, 'app/icons/icon-maskable-512.png'), true);
   // source art kept in assets/
   await png(.9, 'full', 512, path.join(root, 'assets/icon-only.png'), true);
-  await png(.6, 'full', 512, path.join(root, 'assets/icon-foreground.png'), true);
+  await png(.5, 'full', 512, path.join(root, 'assets/icon-foreground.png'), true);
   // Android launcher icons (legacy square + round), and the adaptive-icon foreground (108dp, full bleed)
   const dens = { ldpi: .75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
   for (const [d, m] of Object.entries(dens)) {
     await png(.82, 'rounded', Math.round(48 * m), res(`mipmap-${d}/ic_launcher.png`));
     await png(.74, 'circle', Math.round(48 * m), res(`mipmap-${d}/ic_launcher_round.png`));
-    await png(.6, 'full', Math.round(108 * m), res(`mipmap-${d}/ic_launcher_foreground.png`), true);
+    await png(.5, 'full', Math.round(108 * m), res(`mipmap-${d}/ic_launcher_foreground.png`), true);
   }
   // launch screen: icon centred on the app's dark background, same sizes as before
   const splashes = [];
