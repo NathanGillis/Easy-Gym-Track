@@ -1184,7 +1184,7 @@ function vEdit(){
       <div class="emv"><button class="iconbtn" data-a="emove" data-v="${k}:-1" aria-label="Move ${esc(r.ex)} up"${n?'':' disabled'}>↑</button><button class="iconbtn" data-a="emove" data-v="${k}:1" aria-label="Move ${esc(r.ex)} down"${n<rows.length-1?'':' disabled'}>↓</button></div></div>`).join('')}</div>`
     :`<div class="card empty"><p class="mute">Nothing on ${DAYL[d]}, so it’s a rest day.</p></div>`;
   return {html:`<div class="row" style="margin:10px 0 4px"><button class="iconbtn" data-a="edone" aria-label="Back to programs">‹</button><h1 style="flex:1;margin:0">Edit program</h1></div>
-    <p class="mute small" style="margin-bottom:4px">${esc(P.name)} · changes apply to every week. Workouts you’ve logged stay as they are.</p>
+    <p class="mute small" style="margin-bottom:4px">${esc(P.name)} · changes apply to every week. Renaming an exercise also renames it in your history.</p>
     <div class="days" role="group" aria-label="Day of week">${days}</div>
     <div style="margin-bottom:12px"><label class="lab" for="eTitle">Workout name for ${DAYL[d]}</label><input id="eTitle" class="txt" data-a="etitle" value="${esc(title)}" placeholder="${rows.length?'e.g. Upper Body':'Add an exercise first'}" maxlength="80"${rows.length?'':' disabled'}></div>
     ${list}
@@ -1214,6 +1214,36 @@ function rowSheet(k){
 const progWeeks=P=>{P.weeks=Math.max(0,...P.rows.map(r=>r.weeks||0))};
 // The day's workout name lives on one row of that day; keep it there when rows move or go.
 function keepTitle(P,day,title){if(!title)return;const rs=P.rows.filter(r=>r.day===day);if(rs.length&&!rs.some(r=>r.title))rs[0].title=title}
+/* Rename an exercise everywhere: logged sets in every workout (and that workout's order, drop-set
+   marks and added exercises), rows with that name in every program, and its per-exercise settings.
+   If a workout already has sets under the new name, the renamed sets are numbered after them. */
+function renameExercise(from,to){
+  const ok=exKey(from),nk=exKey(to);let n=0;
+  if(!ok||!to||from===to)return 0;
+  for(const s of Object.values(S.sessions)){
+    let hit=false;
+    const moved=Object.entries(s.log||{}).filter(([,e])=>exKey(e.ex)===ok);
+    if(moved.length){
+      hit=true;
+      const taken=new Set(Object.values(s.log).filter(e=>exKey(e.ex)===nk&&ok!==nk).map(e=>e.set));
+      let next=taken.size?Math.max(...taken)+1:0;
+      const remap={};
+      moved.sort((a,b)=>a[1].set-b[1].set).forEach(([k,e])=>{
+        delete s.log[k];
+        const set=ok!==nk&&taken.has(e.set)?next++:e.set;remap[e.set]=set;
+        s.log[nk+'#'+set]={...e,ex:to,set};
+      });
+      if(s.drop)for(const k of Object.keys(s.drop)){const[a,b]=k.split('#');if(a===ok){const v=s.drop[k];delete s.drop[k];s.drop[nk+'#'+(remap[b]??b)]=v}}
+    }
+    (s.extra||[]).forEach(r=>{if(exKey(r.ex)===ok){r.ex=to;hit=true}});
+    if(s.order&&s.order.includes(ok)){s.order=[...new Set(s.order.map(x=>x===ok?nk:x))];hit=true}
+    if(hit){s.updatedAt=Date.now();n++}
+  }
+  LS.set('sessions',S.sessions);
+  for(const P of Object.values(S.programs))(P.rows||[]).forEach(r=>{if(exKey(r.ex)===ok&&!P.rows.some(x=>x!==r&&x.day===r.day&&exKey(x.ex)===nk&&ok!==nk))r.ex=to});
+  for(const m of ['bars','bwBy','platesBy']){const o=S.settings[m];if(o&&ok in o&&ok!==nk){if(!(nk in o))o[nk]=o[ok];delete o[ok]}}
+  return n;
+}
 function saveRow(k){
   const P=S.programs[S.editId];if(!P)return;
   const g=id=>($('#'+id)?.value||'').trim(),msg=$('#erMsg'),say=m=>{msg.textContent=m;msg.hidden=false};
@@ -1228,7 +1258,9 @@ function saveRow(k){
     const last=P.rows.map(x=>x.day).lastIndexOf(day);P.rows.splice(last<0?P.rows.length:last+1,0,r);
     if(old)keepTitle(P,old.day,old.title);
   }
-  progWeeks(P);saveMeta();closeSheet();S.editDay=day;render();toast(old?'Saved':`Added ${ex}`);
+  const n=old&&old.ex!==ex?renameExercise(old.ex,ex):0;
+  progWeeks(P);saveMeta();closeSheet();S.editDay=day;render();
+  toast(!old?`Added ${ex}`:n?`Renamed to ${ex} · ${n} logged workout${n===1?'':'s'} updated`:'Saved');
 }
 function vSettings(){
   const ac=accentOf(S.settings.accent);
@@ -1508,7 +1540,7 @@ function onBack(){
 /* ---------- updates ----------
    The only time the app goes online: on launch (unless turned off) and when you tap "Check for updates",
    it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.15.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.16.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
