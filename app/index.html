@@ -145,7 +145,12 @@ body.wkmode main{position:fixed;inset:0;max-width:560px;margin:0 auto;padding:ca
 .ls small{font-size:.6em;color:var(--mute);margin:0 2px}.ls.cur{color:var(--acc-txt)}
 .target .big small{font-size:.5em;color:var(--mute);font-weight:600}
 .lab{font-size:13px;color:var(--mute);font-weight:600}
-.notes{background:var(--card2);border-radius:14px;padding:12px 14px;font-size:15px;white-space:pre-wrap}
+.notes{background:var(--card2);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.notes ul,.notes ol{margin:2px 0;padding-left:22px}.notes li{margin:2px 0}.notes li.sub{margin-left:18px;list-style-type:circle}
+.notes .nh{font-weight:700;font-size:16px;margin:4px 0 2px}.notes .nh:first-child{margin-top:0}.notes .ngap{height:8px}
+.notes mark,.nt mark,.nbar mark{background:color-mix(in srgb,var(--acc) 35%,transparent);color:inherit;border-radius:3px;padding:0 2px}
+.nbar{display:flex;gap:6px;margin:4px 0 6px;flex-wrap:wrap}.nbar button{min-width:44px;height:40px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:16px;line-height:1;display:grid;place-items:center;padding:0 10px}
+.nbar svg{width:20px;height:20px}#erPrev{margin-top:8px}
 .inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
 .step .ctl{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:4px;margin-top:4px}
@@ -307,6 +312,54 @@ pre{overflow-x:auto;background:var(--card2);padding:10px;border-radius:10px;font
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Exercise notes with light formatting: **bold**, *italic*, ~~strike~~, ==highlight==, "# " headings,
+   "- " bullets (indent for a sub-bullet) and "1. " numbered lists. Escaped first, so it's safe HTML. */
+const fmtInline=t=>t.replace(/\*\*(?=\S)(.+?)\*\*/g,'<b>$1</b>').replace(/==(?=\S)(.+?)==/g,'<mark>$1</mark>')
+  .replace(/~~(?=\S)(.+?)~~/g,'<s>$1</s>').replace(/(^|[^\w*])\*(?=\S)([^*]+?)\*(?!\w)/g,'$1<i>$2</i>').replace(/(^|[^\w])_(?=\S)([^_]+?)_(?!\w)/g,'$1<i>$2</i>');
+function fmtNotes(text){
+  let out='',list=null;
+  const close=()=>{if(list){out+=`</${list}>`;list=null}};
+  for(const raw of String(text||'').split(/\r?\n/)){
+    const ul=raw.match(/^(\s*)[-*•]\s+(.*)$/),ol=!ul&&raw.match(/^(\s*)(\d+)[.)]\s+(.*)$/);
+    if(ul||ol){
+      const t=ul?'ul':'ol',sub=(ul||ol)[1].replace(/\t/g,'  ').length>=2,body=ul?ul[2]:ol[3];
+      if(list!==t){close();out+=t==='ol'&&ol[2]!=='1'?`<ol start="${Number(ol[2])}">`:`<${t}>`;list=t}
+      out+=`<li${sub?' class="sub"':''}>${fmtInline(esc(body))}</li>`;continue;
+    }
+    close();
+    const h=raw.match(/^#{1,3}\s+(.*)$/);
+    if(h)out+=`<div class="nh">${fmtInline(esc(h[1]))}</div>`;
+    else if(!raw.trim())out+='<div class="ngap"></div>';
+    else out+=`<div>${fmtInline(esc(raw))}</div>`;
+  }
+  close();return out;
+}
+/* Notes editor toolbar: wrap the selection in a mark, or toggle a list prefix on the selected lines. */
+function noteFmt(kind){
+  const ta=$('#erNotes');if(!ta)return;
+  let v=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
+  const marks={b:'**',i:'*',s:'~~',hl:'=='};
+  if(marks[kind]){
+    const m=marks[kind],L=m.length;
+    if(v.slice(a-L,a)===m&&v.slice(b,b+L)===m){v=v.slice(0,a-L)+v.slice(a,b)+v.slice(b+L);a-=L;b-=L}
+    else{v=v.slice(0,a)+m+v.slice(a,b)+m+v.slice(b);a+=L;b+=L}
+  }else{
+    const ls=v.lastIndexOf('\n',a-1)+1,leRaw=v.indexOf('\n',b),le=leRaw<0?v.length:leRaw;
+    const lines=v.slice(ls,le).split('\n'),re=kind==='ul'?/^(\s*)[-*•]\s+/:/^(\s*)\d+[.)]\s+/;
+    const all=lines.every(l=>re.test(l)||!l.trim());
+    let n=0;const nl=lines.map(l=>{
+      const bare=l.replace(/^(\s*)([-*•]|\d+[.)])\s+/,'$1');
+      if(all)return bare;
+      if(!l.trim()&&lines.length>1)return l;
+      const ind=bare.match(/^\s*/)[0];return ind+(kind==='ul'?'- ':(++n)+'. ')+bare.slice(ind.length);
+    }).join('\n');
+    v=v.slice(0,ls)+nl+v.slice(le);a=lines.length===1?ls+nl.length:ls;b=ls+nl.length;
+  }
+  ta.value=v;ta.focus();ta.setSelectionRange(a,b);notePrev();
+}
+/* One-line version for the Today list: list marks and headings dropped, lines joined with a dot. */
+const notesLine=t=>String(t||'').split(/\r?\n/).map(l=>l.replace(/^\s*([-*•]|\d+[.)]|#{1,3})\s+/,'').trim()).filter(Boolean).map(l=>fmtInline(esc(l))).join(' · ');
+function notePrev(){const ta=$('#erNotes'),pv=$('#erPrev');if(!ta||!pv)return;const t=ta.value.trim();pv.hidden=!t;pv.innerHTML=fmtNotes(t)}
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const pkey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
@@ -707,7 +760,7 @@ function vToday(){
     list=`<div class="card">`+groupsOf(rows).map(g=>{
       const items=g.items.map(r=>{n++;const done=sess?Object.values(sess.log||{}).filter(e=>exKey(e.ex)===exKey(r.ex)).length:0;
         const xi=extra.indexOf(r);
-        return `<div class="ex"><div class="ix">${n}</div><div><div class="nm">${esc(r.ex)}${xi>=0?` <span class="chip">${r.cardio?'Cardio':'Added'}</span>${done&&!r.cardio?'':` <button class="link" data-a="rmx" data-v="${xi}">Remove</button>`}`:''}</div><div class="meta">${r.cardio?`<span><b>${esc(r.reps)}</b></span>`:`<span><b>${r.sets}</b> × <b>${esc(repsTxt(r))}</b>${repsUnit(r)}</span>${(pw=>`<span>Last <b>${pw==='BW'?'BW':pw!=null?esc(fmtW(pw))+' '+unit():'—'}</b></span>`)(prevWeight(r.ex,null,null))}`}${r.rest&&!g.ss?`<span>Rest ${fmtRest(r.rest)}</span>`:''}${r.drop?`<span class="chip">Last set drop</span>`:''}${done?`<span class="done-tick">✓ ${r.cardio?'Done':done+'/'+r.sets}</span>`:''}</div></div>${r.notes?`<div class="nt">${esc(r.notes)}</div>`:''}</div>`}).join('');
+        return `<div class="ex"><div class="ix">${n}</div><div><div class="nm">${esc(r.ex)}${xi>=0?` <span class="chip">${r.cardio?'Cardio':'Added'}</span>${done&&!r.cardio?'':` <button class="link" data-a="rmx" data-v="${xi}">Remove</button>`}`:''}</div><div class="meta">${r.cardio?`<span><b>${esc(r.reps)}</b></span>`:`<span><b>${r.sets}</b> × <b>${esc(repsTxt(r))}</b>${repsUnit(r)}</span>${(pw=>`<span>Last <b>${pw==='BW'?'BW':pw!=null?esc(fmtW(pw))+' '+unit():'—'}</b></span>`)(prevWeight(r.ex,null,null))}`}${r.rest&&!g.ss?`<span>Rest ${fmtRest(r.rest)}</span>`:''}${r.drop?`<span class="chip">Last set drop</span>`:''}${done?`<span class="done-tick">✓ ${r.cardio?'Done':done+'/'+r.sets}</span>`:''}</div></div>${r.notes?`<div class="nt">${notesLine(r.notes)}</div>`:''}</div>`}).join('');
       return g.ss?`<div class="ss"><div class="ss-h">Superset ${esc(g.ss)}${g.items.some(x=>x.rest)?' · rest '+fmtRest(Math.max(...g.items.map(x=>x.rest)))+' after each round':''}</div>${items}</div>`:items;
     }).join('')+`</div>`;
   }
@@ -818,7 +871,7 @@ function vWorkout(){
   <h1 class="wname">${esc(r.ex)}</h1>
   <div class="setline">Set ${st.set} of ${r.sets}${isFail(r.reps)?'<span class="faill"> - To failure</span>':''}<span class="dropl${flash?' flash':''}" id="dropLbl"${drop?'':' hidden'}> - Dropset</span></div>
   <div class="target"><div class="card"><div class="lab">Target reps</div><div class="big"><span class="nods">${isFail(r.reps)?'Failure':esc(r.reps||'—')}</span><span class="isds">DS</span></div></div><div class="card prev">${lastDayHtml(r,st.set,s)}</div></div>
-  <div class="wscroll">${r.notes?`<div class="notes">${esc(r.notes)}</div>`:''}</div>
+  <div class="wscroll">${r.notes?`<div class="notes">${fmtNotes(r.notes)}</div>`:''}</div>
   <div class="wbot">
     <div class="row tools"><button class="link" data-a="skip">Skip set</button><span class="spacer"></span><button class="tog${flash?' flash':''}" id="dropBtn" data-a="drop" aria-pressed="${drop}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14M6 12l6 6 6-6"/></svg>Drop set</button><button class="tog" id="bwBtn" data-a="bw" aria-pressed="${bw}" aria-label="Bodyweight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M5 10h14M12 10v5M9 21l3-6 3 6"/></svg>BW</button><button class="tog" data-a="plates" aria-pressed="${pOn}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 12h20M6 6v12M18 6v12M9 8v8M15 8v8"/></svg>Plates</button></div>
     <div class="inp">
@@ -1206,7 +1259,10 @@ function rowSheet(k){
    ${f('erEx','Exercise',r.ex,'maxlength="60" list="axList" autocomplete="off"')}${exList()}
    <div class="row">${f('erSets','Sets',r.sets,'type="number" inputmode="numeric" min="1" max="20"')}${f('erReps','Reps',r.reps,'maxlength="12" placeholder="8, 6-8, failure"')}${f('erW','Weight',r.weight,'maxlength="12" placeholder="135 or BW"')}</div>
    <div class="row">${f('erRest','Rest',r.rest?r.rest+'s':'','maxlength="8" placeholder="none"')}${f('erSs','Superset',r.ss,'maxlength="4" placeholder="e.g. 1"')}${f('erWk','Weeks',r.weeks||'','type="number" inputmode="numeric" min="0" placeholder="all"')}</div>
-   <div><label class="lab" for="erNotes">Notes</label><textarea id="erNotes" style="min-height:70px;font:inherit">${esc(r.notes||'')}</textarea></div>
+   <div><label class="lab" for="erNotes">Notes</label>
+   <div class="nbar" role="toolbar" aria-label="Note formatting"><button data-a="nfmt" data-v="b" aria-label="Bold"><b>B</b></button><button data-a="nfmt" data-v="i" aria-label="Italic"><i>I</i></button><button data-a="nfmt" data-v="s" aria-label="Strikethrough"><s>S</s></button><button data-a="nfmt" data-v="hl" aria-label="Highlight"><mark>H</mark></button><button data-a="nfmt" data-v="ul" aria-label="Bullet list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button><button data-a="nfmt" data-v="ol" aria-label="Numbered list">1.</button></div>
+   <textarea id="erNotes" style="min-height:96px;font:inherit" placeholder="- Brace hard&#10;- **1s pause** at the bottom">${esc(r.notes||'')}</textarea>
+   <div class="notes" id="erPrev"${r.notes?'':' hidden'}>${fmtNotes(r.notes||'')}</div></div>
    <div class="row">${f('erBar','Bar / base ('+unit()+')',r.bar??'','type="number" inputmode="decimal" placeholder="'+defBar()+'"')}<div style="flex:1"><label class="lab" for="erDay">Day</label><select id="erDay" style="width:100%">${ORDER.map(i=>`<option value="${i}"${i===r.day?' selected':''}>${DAYL[i]}</option>`).join('')}</select></div></div>
    <label class="chk"><input type="checkbox" id="erPl"${r.plates?' checked':''}> Open the plate calculator by default</label>
    <label class="chk"><input type="checkbox" id="erDrop"${r.drop?' checked':''}> Last set is a drop set</label>
@@ -1347,7 +1403,7 @@ function vProgram(){
    <tr><td><code>weight</code></td><td>Optional target, e.g. <code>135</code>. <code>bodyweight</code> or <code>BW</code> turns on the BW button for that exercise</td></tr>
    <tr><td><code>rest</code></td><td>Rest after each set: <code>90</code>, <code>90s</code>, <code>1:30</code>, <code>2m</code>. Blank = no timer</td></tr>
    <tr><td><code>superset</code></td><td>A number, e.g. <code>1</code>. Exercises on the same day with the same number form a superset. Each day’s supersets show as A, B, C… in order. Sets alternate, and rest comes after each round</td></tr>
-   <tr><td><code>notes</code></td><td>Cues shown during the set</td></tr>
+   <tr><td><code>notes</code></td><td>Cues shown during the set. Supports <code>- bullets</code>, <code>1. lists</code>, <code>**bold**</code>, <code>*italic*</code>, <code>==highlight==</code></td></tr>
    <tr><td><code>weeks</code></td><td>How many weeks this exercise repeats. Program length = the largest value</td></tr>
    <tr><td><code>bar</code></td><td>Optional base weight of the bar or machine, for the plate calculator. Default 45 lb / 20 kg</td></tr>
    <tr><td><code>plates</code></td><td><code>yes</code> to open the plate calculator for this exercise by default. Your own toggle in the app wins after that</td></tr>
@@ -1434,6 +1490,7 @@ document.addEventListener('click',e=>{
         toast('Program saved');if(warn.length)sheet(`<h2>Some rows were skipped</h2><div class="stack small">${warn.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}</div><button class="btn pri block" style="margin-top:14px" data-a="closesheet">OK</button>`)}
       catch(err){box.innerHTML=`<p class="warn">${esc(err.message)}</p>`}break}
     case 'addok':addExercise();break;
+    case 'nfmt':noteFmt(v);break;
     case 'cardiook':addCardio();break;
     case 'axc':document.querySelectorAll('.cardio .pchip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));break;
     case 'rmx':{const P=curProg(),s=P&&sessionFor(selDayKey(),S.selDay,P);if(s&&s.extra){const[r]=s.extra.splice(Number(v),1);if(r&&r.cardio)delete s.log[exKey(r.ex)+'#1'];
@@ -1488,7 +1545,17 @@ document.addEventListener('change',e=>{
   if(t.dataset.a==='pname'&&S.programs[t.dataset.v]){const P=S.programs[t.dataset.v],n=t.value.trim();if(!n){t.value=P.name;return}
     P.name=n;Object.values(S.sessions).forEach(x=>{if(x.prog===P.id)x.program=n});LS.set('sessions',S.sessions);saveMeta();toast('Renamed')}
 });
-document.addEventListener('input',e=>{if(e.target.id==='inW')updatePlates()});
+document.addEventListener('input',e=>{if(e.target.id==='inW')updatePlates();if(e.target.id==='erNotes')notePrev()});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.nbar button'))e.preventDefault()});
+document.addEventListener('keydown',e=>{
+  const ta=e.target;if(ta.id!=='erNotes'||e.key!=='Enter'||e.shiftKey||ta.selectionStart!==ta.selectionEnd)return;
+  const v=ta.value,a=ta.selectionStart,ls=v.lastIndexOf('\n',a-1)+1,line=v.slice(ls,a);
+  const m=line.match(/^(\s*)([-*•]|(\d+)[.)])\s+(.*)$/);if(!m)return;
+  e.preventDefault();
+  if(!m[4].trim()){ta.value=v.slice(0,ls)+v.slice(a);ta.setSelectionRange(ls,ls)}   // empty item ends the list
+  else{const p=m[1]+(m[3]?(Number(m[3])+1)+m[2].slice(-1):m[2])+' ';ta.value=v.slice(0,a)+'\n'+p+v.slice(a);ta.setSelectionRange(a+1+p.length,a+1+p.length)}
+  notePrev();
+});
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&(e.target.id==='axMin'||e.target.id==='axNote')){e.preventDefault();addCardio()}
   else if(e.key==='Enter'&&/^ax/.test(e.target.id||'')){e.preventDefault();addExercise()}
@@ -1546,7 +1613,7 @@ function onBack(){
 /* ---------- updates ----------
    The only time the app goes online: on launch (unless turned off) and when you tap "Check for updates",
    it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.17.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.18.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
