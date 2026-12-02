@@ -586,7 +586,10 @@ function fixSessionDates(){
 fixSessionDates();
 // The calendar date of the weekday picked on Today (this week).
 const selDayKey=()=>dkey(dayDateIn(weekStart(today()),S.selDay));
-function saveSession(s){s.updatedAt=Date.now();S.sessions[s.key]=s;LS.set('sessions',S.sessions)}
+function saveSession(s){
+  // In a running workout, also remember which set you're on by name, so the place survives a program edit.
+  if(S.run&&S.run.s===s){const st=S.run.steps[s.i];if(st)s.cur=exKey(st.row.ex)+'#'+st.set;else delete s.cur}
+  s.updatedAt=Date.now();S.sessions[s.key]=s;LS.set('sessions',S.sessions)}
 function delSession(k){delete S.sessions[k];LS.set('sessions',S.sessions)}
 
 /* ---------- export / import ---------- */
@@ -672,8 +675,30 @@ function orderRows(rows,s){
   return rows.map((r,i)=>[r,i]).sort((a,b)=>pos(a[0])-pos(b[0])||a[1]-b[1]).map(x=>x[0]);
 }
 const stepLogged=(st,s)=>!!s.log[exKey(st.row.ex)+'#'+st.set];
+const stepKey=st=>exKey(st.row.ex)+'#'+st.set;
+// A set still to do: not logged, and not passed over with "Skip set".
+const stepPending=(st,s)=>!stepLogged(st,s)&&!(s.skip||[]).includes(stepKey(st));
 // The next set to do after step i: skips sets already logged (after a swap, a flip, or going back).
-function nextIdx(steps,i,s){let k=i+1;while(k<steps.length&&stepLogged(steps[k],s))k++;return k}
+// At the end, comes back for any earlier set still to do (e.g. a superset partner added mid-workout)
+// before the workout counts as finished.
+function nextIdx(steps,i,s){
+  let k=i+1;while(k<steps.length&&stepLogged(steps[k],s))k++;
+  if(k<steps.length)return k;
+  const back=steps.findIndex((x,j)=>j!==i&&stepPending(x,s));
+  return back>=0?back:steps.length;
+}
+/* Where to pick a workout back up. The steps can change order between visits (a superset added or removed
+   in the program), so find the set you were on by name; if it's gone, the first set not yet logged. */
+function resumeIdx(steps,s){
+  if(!s||!steps.length)return 0;
+  const first=steps.findIndex(x=>stepPending(x,s));
+  if(s.cur){
+    const k=steps.findIndex(x=>stepKey(x)===s.cur);
+    // Same place as before: carry on there. Order changed: start at the earliest set still to do.
+    if(k>=0)return k!==s.i&&first>=0&&first<k?first:k;
+  }
+  const k=first>=0?first:steps.findIndex(x=>!stepLogged(x,s));return k<0?steps.length-1:k;
+}
 function newSession(P,date){
   const dt=pkey(date),d=dow(dt),wk=weekOf(dt,P);
   return {key:`${date}_${d}_${Date.now().toString(36)}`,date,day:d,week:effWeek(wk,P),prog:P.id,program:P.name,title:dayTitle(P,d,wk),startedAt:Date.now(),i:0,log:{}};
@@ -771,7 +796,7 @@ function vToday(){
   else if(rows.length){
     const who=isToday?'':` ${DAYL[d]}’s`;
     if(isFinished(sess,total))dock=`<button class="btn huge block" data-a="view-done">Done ✓ · see summary</button>`;
-    else if(sess&&(logged||sess.i>0))dock=`<button class="btn pri huge block" data-a="start">Resume · set ${Math.min(sess.i+1,total)} of ${total}</button>`;
+    else if(sess&&(logged||sess.i>0))dock=`<button class="btn pri huge block" data-a="start">Resume · set ${resumeIdx(buildSteps(orderRows(steprows,sess)),sess)+1} of ${total}</button>`;
     else dock=`<button class="btn pri huge block" data-a="start">Start${who} workout · ${total} set${total===1?"":"s"}</button>`;
   }
   return {html:`${switcher}<div class="row" style="margin-top:8px;align-items:flex-end"><div><div class="mute small" style="font-weight:600">${esc(P.name)}</div><h1>${DAYL[d]}</h1></div><span class="spacer"></span><span class="chip acc">Week ${effWeek(wk,P)}${W?' of '+W:''}</span></div>${base.length&&dayTitle(P,d,wk)?`<div class="wtitle">${esc(dayTitle(P,d,wk))}</div>`:''}<div class="days" role="group" aria-label="Day of week">${days}</div>${note}${list}`,dock};
@@ -786,16 +811,17 @@ function startRun(P,date,from){
   if(s&&s.endedAt){delete s.endedAt;saveSession(s)}
   if(!s){s=newSession(P,date);saveSession(s)}
   S.run={s,steps,rows:baseRows(P,date)};S.ret=from||'today';S.view='workout';
+  s.i=resumeIdx(steps,s);saveSession(s);
   askNotify();
   render();scrollTo(0,0);
 }
 /* Progress: one block per exercise, superset partners side by side; light green while in progress, solid when done. */
-function progHtml(steps,i){
+function progHtml(steps,i,s){
   const groups=[];let g=null;
   steps.forEach((x,k)=>{
     if(!g||g.gi!==x.gi){g={gi:x.gi,ss:x.ss,rows:new Map()};groups.push(g)}
     let e=g.rows.get(x.row);if(!e){e={total:0,done:0,cur:false};g.rows.set(x.row,e)}
-    e.total++;if(k<i)e.done++;if(k===i)e.cur=true;
+    e.total++;if(stepLogged(x,s))e.done++;if(k===i)e.cur=true;
   });
   return `<div class="prog" role="progressbar" aria-label="Workout progress" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${i}">`+groups.map(g=>{
     const rs=[...g.rows.values()];
@@ -866,7 +892,7 @@ function vWorkout(){
   else{main=n.row===r?'Next set':`Next: ${n.row.ex}`;sub=(n.row===r?`Set ${n.set} of ${r.sets}`:`Set ${n.set}`)+' · no rest'}
   const pOn=platesOn(r),u=unit(),ws=u==='kg'?2.5:5;
   const html=`<div class="wk${drop?' dsmode':''}${bw?' bwmode':''}">
-  <div class="wtop"><button class="iconbtn" data-a="summary" aria-label="Workout summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button>${progHtml(steps,i)}</div>
+  <div class="wtop"><button class="iconbtn" data-a="summary" aria-label="Workout summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button>${progHtml(steps,i,s)}</div>
   ${st.ss?`<span class="chip acc" style="align-self:flex-start">Superset ${esc(st.ss)} · ${esc(st.tag)}${partner?' · with '+esc(partner):''}</span>`:''}
   <h1 class="wname">${esc(r.ex)}</h1>
   <div class="setline">Set ${st.set} of ${r.sets}${isFail(r.reps)?'<span class="faill"> - To failure</span>':''}<span class="dropl${flash?' flash':''}" id="dropLbl"${drop?'':' hidden'}> - Dropset</span></div>
@@ -887,6 +913,8 @@ function vWorkout(){
 }
 function advance(log){
   const {s,steps}=S.run,i=s.i,st=steps[i];
+  const sk=stepKey(st);
+  if(log)s.skip=(s.skip||[]).filter(x=>x!==sk);else if(!(s.skip||[]).includes(sk))s.skip=(s.skip||[]).concat(sk);
   if(log){
     const rv=$('#inReps').value,wv=$('#inW').value;
     s.log[exKey(st.row.ex)+'#'+st.set]={ex:st.row.ex,set:st.set,reps:rv===''||$('.wk.dsmode')?null:Number(rv),weight:wv===''||$('.wk.bwmode')?null:Number(wv),bw:!!$('.wk.bwmode'),target:st.row.reps,drop:$('#dropBtn')?.getAttribute('aria-pressed')==='true',at:s.log[exKey(st.row.ex)+'#'+st.set]?.at||Date.now()};
@@ -1662,7 +1690,7 @@ function onBack(){
 /* ---------- updates ----------
    The only time the app goes online: on launch (unless turned off) and when you tap "Check for updates",
    it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.19.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.20.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
