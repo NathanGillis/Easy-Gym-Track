@@ -148,6 +148,10 @@ body.wkmode main{position:fixed;inset:0;max-width:560px;margin:0 auto;padding:ca
 .notes{background:var(--card2);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
 .notes ul,.notes ol{margin:2px 0;padding-left:22px}.notes li{margin:2px 0}.notes li.sub{margin-left:18px;list-style-type:circle}
 .notes .nh{font-weight:700;font-size:16px;margin:4px 0 2px}.notes .nh:first-child{margin-top:0}.notes .ngap{height:8px}
+.rng{width:100%;accent-color:var(--acc);height:28px;margin:4px 0 0}
+.pickw{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px}
+.pickw span{font-weight:500;font-size:14px;opacity:.85}
+.axp{margin:6px 0 10px;padding:2px 0;flex-wrap:wrap;overflow:visible}
 .notes mark,.nt mark,.nbar mark{background:color-mix(in srgb,var(--acc) 35%,transparent);color:inherit;border-radius:3px;padding:0 2px}
 .nbar{display:flex;gap:6px;margin:4px 0 6px;flex-wrap:wrap}.nbar button{min-width:44px;height:40px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:16px;line-height:1;display:grid;place-items:center;padding:0 10px}
 .nbar svg{width:20px;height:20px}#erPrev{margin-top:8px}
@@ -493,6 +497,10 @@ function rowsFor(day,week,P){
   return P.rows.filter(r=>r.day===day&&(!r.weeks||w<=r.weeks));
 }
 const progList=()=>Object.values(S.programs).sort((a,b)=>(a.importedAt||0)-(b.importedAt||0));
+/* "Extra": its own section for exercises added outside any program. It has no rows of its own (everything
+   is on the session as added exercises) and is never stored as a program, so it stays out of the Programs tab. */
+const XP={id:'extra',name:'Extra',rows:[],startDate:'2000-01-02',weeks:0,importedAt:0,virtual:true};
+const progBy=id=>id===XP.id?XP:S.programs[id];
 // Last day of a program: the Sunday of its final week, or the day it was ended early. Open-ended programs have none.
 function endOf(P){
   if(P.ended)return P.ended;
@@ -507,7 +515,7 @@ function statusOf(P,t){
   return k<P.startDate?'upcoming':'active';
 }
 const activeList=()=>progList().filter(P=>statusOf(P)==='active');
-const curProg=()=>{const P=S.programs[S.selProg];return P&&statusOf(P)==='active'?P:activeList()[0]||null};
+const curProg=()=>{const P=progBy(S.selProg);return P&&statusOf(P)==='active'?P:activeList()[0]||null};
 // A program has a workout on this calendar date if it has started, hasn't ended, and lists that weekday.
 function plannedFor(dt,P){
   const k=dkey(dt);
@@ -699,9 +707,25 @@ function resumeIdx(steps,s){
   }
   const k=first>=0?first:steps.findIndex(x=>!stepLogged(x,s));return k<0?steps.length-1:k;
 }
+// Workouts on a date that still have sets to do, across every active program and the Extra section.
+function dayCands(date){
+  const d=dow(pkey(date));
+  return [...activeList(),XP].map(P=>{const s=sessionFor(date,d,P),steps=buildSteps(orderRows(sessRows(P,date,s),s));return {P,s,steps}})
+    .filter(x=>x.steps.length&&!isFinished(x.s,x.steps.length));
+}
+const candLabel=x=>x.s&&(entries(x.s).length||x.s.i>0)?`Resume · set ${resumeIdx(x.steps,x.s)+1} of ${x.steps.length}`:`${x.steps.length} set${x.steps.length===1?'':'s'}`;
+// Start on Today: one workout left to do starts right away; several ask which one.
+function startToday(){
+  const date=selDayKey(),c=dayCands(date);
+  if(c.length<2){if(c[0]){S.selProg=c[0].P.id;startRun(c[0].P,date)}else startRun();return}
+  const cur=curProg();c.sort((a,b)=>(b.P===cur)-(a.P===cur));
+  sheet(`<h2>Which workout?</h2><p class="mute small" style="margin-bottom:12px">More than one workout on ${esc(DAYL[S.selDay])} isn’t done yet.</p>
+    <div class="stack">${c.map((x,k)=>`<button class="btn${k?'':' pri'} block pickw" data-a="startp" data-v="${x.P.id}"><b>${esc(x.P.name)}</b><span>${esc((x.P.virtual?'Added exercises':dayTitle(x.P,S.selDay,weekOf(pkey(date),x.P)))||DAYL[S.selDay])} · ${candLabel(x)}</span></button>`).join('')}</div>
+    <button class="btn ghost block" style="margin-top:10px" data-a="closesheet">Cancel</button>`);
+}
 function newSession(P,date){
   const dt=pkey(date),d=dow(dt),wk=weekOf(dt,P);
-  return {key:`${date}_${d}_${Date.now().toString(36)}`,date,day:d,week:effWeek(wk,P),prog:P.id,program:P.name,title:dayTitle(P,d,wk),startedAt:Date.now(),i:0,log:{}};
+  return {key:`${date}_${d}_${Date.now().toString(36)}`,date,day:d,week:P.virtual?1:effWeek(wk,P),prog:P.id,program:P.name,title:dayTitle(P,d,wk),startedAt:Date.now(),i:0,log:{}};
 }
 function lastSession(name,exclude){
   const k=exKey(name);
@@ -775,11 +799,14 @@ function vToday(){
   const dayDate=dayDateIn(weekStart(t),d);
   let note='';
   if(W&&wk>W)note=`<p class="warn">You’ve finished all ${W} weeks. Showing week ${W}. <button class="link" data-a="restart" data-v="${P.id}">Restart from this week</button></p>`;
-  const ps=activeList();
-  const switcher=ps.length>1?`<div class="progs" role="group" aria-label="Programs">${ps.map(x=>`<button class="pchip" data-a="prog" data-v="${x.id}" aria-pressed="${x.id===P.id}">${rowsFor(d,weekOf(dayDate,x),x).length?'<i aria-hidden="true"></i>':''}${esc(x.name)}</button>`).join('')}</div>`:'';
+  const ps=activeList(),xs=sessionFor(selDayKey(),d,XP);
+  // The Extra section shows up on days it has exercises (or while it's open).
+  if(P.virtual||xs&&(xs.extra||[]).length)ps.push(XP);
+  const has=x=>x.virtual?!!(xs&&(xs.extra||[]).length):rowsFor(d,weekOf(dayDate,x),x).length;
+  const switcher=ps.length>1?`<div class="progs" role="group" aria-label="Programs">${ps.map(x=>`<button class="pchip" data-a="prog" data-v="${x.id}" aria-pressed="${x.id===P.id}">${has(x)?'<i aria-hidden="true"></i>':''}${esc(x.name)}</button>`).join('')}</div>`:'';
   const days=ORDER.map(i=>`<button class="day${rowsFor(i,wk,P).length?' has':''}${i===dow(t)?' today':''}" aria-pressed="${i===d}" data-a="day" data-v="${i}">${DAYS[i]}<b>${dayDateIn(weekStart(t),i).getDate()}</b></button>`).join('');
   let list='';
-  if(!rows.length)list=`<div class="card empty"><h2>Rest day</h2><p class="mute">Nothing in ${esc(P.name)} for ${DAYL[d]}.${ps.length>1?' Check your other programs above.':' Recover well.'}</p></div>`;
+  if(!rows.length)list=P.virtual?`<div class="card empty"><h2>Nothing added</h2><p class="mute">Exercises you add to ${DAYL[d]} outside a program show up here.</p></div>`:`<div class="card empty"><h2>Rest day</h2><p class="mute">Nothing in ${esc(P.name)} for ${DAYL[d]}.${ps.length>1?' Check your other programs above.':' Recover well.'}</p></div>`;
   else{
     let n=0;
     list=`<div class="card">`+groupsOf(rows).map(g=>{
@@ -799,7 +826,13 @@ function vToday(){
     else if(sess&&(logged||sess.i>0))dock=`<button class="btn pri huge block" data-a="start">Resume · set ${resumeIdx(buildSteps(orderRows(steprows,sess)),sess)+1} of ${total}</button>`;
     else dock=`<button class="btn pri huge block" data-a="start">Start${who} workout · ${total} set${total===1?"":"s"}</button>`;
   }
-  return {html:`${switcher}<div class="row" style="margin-top:8px;align-items:flex-end"><div><div class="mute small" style="font-weight:600">${esc(P.name)}</div><h1>${DAYL[d]}</h1></div><span class="spacer"></span><span class="chip acc">Week ${effWeek(wk,P)}${W?' of '+W:''}</span></div>${base.length&&dayTitle(P,d,wk)?`<div class="wtitle">${esc(dayTitle(P,d,wk))}</div>`:''}<div class="days" role="group" aria-label="Day of week">${days}</div>${note}${list}`,dock};
+  // This program is done (or has nothing today) but another workout on this day isn't: offer that one too.
+  if(!/data-a="start"/.test(dock)){
+    const c=dayCands(selDayKey());
+    if(c.length){const go=`<button class="btn pri huge" style="flex:1" data-a="start">${c.length>1?'Start next workout':`Start ${esc(c[0].P.name)}`}</button>`;
+      dock=dock?`<div class="row">${dock.replace('huge block','huge').replace('<button ','<button style="flex:1" ').replace('Done ✓ · see summary','Summary')}${go}</div>`:go.replace('style="flex:1" ','').replace('huge"','huge block"')}
+  }
+  return {html:`${switcher}<div class="row" style="margin-top:8px;align-items:flex-end"><div><div class="mute small" style="font-weight:600">${esc(P.name)}</div><h1>${DAYL[d]}</h1></div><span class="spacer"></span>${P.virtual?'':`<span class="chip acc">Week ${effWeek(wk,P)}${W?' of '+W:''}</span>`}</div>${base.length&&dayTitle(P,d,wk)?`<div class="wtitle">${esc(dayTitle(P,d,wk))}</div>`:''}<div class="days" role="group" aria-label="Day of week">${days}</div>${note}${list}`,dock};
 }
 
 function startRun(P,date,from){
@@ -988,25 +1021,34 @@ function exNames(){return [...new Set([...progList().flatMap(P=>P.rows.map(r=>r.
 const exList=()=>`<datalist id="axList">${exNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
 // Where an added exercise goes: the running workout, the day picked on Today, or the date picked in History.
 function addTarget(){
-  if(S.view==='workout'){const s=S.run.s;return {mode:'run',P:S.programs[s.prog],date:s.date,s}}
+  if(S.view==='workout'){const s=S.run.s;return {mode:'run',P:progBy(s.prog),date:s.date,s}}
   if(S.view==='history'){
-    const date=S.selDate,dt=pkey(date),own=sessList().find(x=>x.date===date&&S.programs[x.prog]);
-    const P=own?S.programs[own.prog]:progList().find(x=>plannedFor(dt,x))||curProg()||progList()[0];
-    return P?{mode:'history',P,date,s:sessionFor(date,dow(dt),P)}:null;
+    const date=S.selDate,dt=pkey(date),own=sessList().find(x=>x.date===date&&progBy(x.prog));
+    const P=own?progBy(own.prog):progList().find(x=>plannedFor(dt,x))||curProg()||progList()[0];
+    return axPick(P?{mode:'history',P,date,s:sessionFor(date,dow(dt),P)}:null);
   }
-  const P=curProg();return P?{mode:'today',P,date:selDayKey(),s:sessionFor(selDayKey(),S.selDay,P)}:null;
+  const P=curProg();return axPick(P?{mode:'today',P,date:selDayKey(),s:sessionFor(selDayKey(),S.selDay,P)}:null);
+}
+// The program (or the Extra section) picked at the top of the add sheet.
+function axPick(T){
+  const P=T&&S.axProg&&progBy(S.axProg);
+  return P&&P!==T.P?{...T,P,s:sessionFor(T.date,dow(pkey(T.date)),P)}:T;
 }
 /* Quick add: one extra exercise for a single workout (stored on the session, not the program). */
 function addSheet(){
-  const T=addTarget();if(!T)return;
+  S.axProg=null;const T=addTarget();if(!T)return;
   const inRun=T.mode==='run',hist=T.mode==='history',when=hist?fmtDay(T.date):DAYL[dow(pkey(T.date))];
-  sheet(`<h2>Quick cardio</h2><p class="mute small" style="margin-bottom:10px">Logged as done ${inRun?'for this workout':'for '+esc(when)}.</p>
+  if(!inRun)S.axProg=T.P.id;
+  const opts=inRun?[]:[...new Set([...activeList(),T.P,XP])];
+  const pick=inRun?'':`<div class="lab">Add to</div><div class="progs axp" role="group" aria-label="Add to">${opts.map(x=>`<button class="pchip" data-a="axp" data-v="${x.id}" aria-pressed="${x===T.P}">${esc(x.virtual?'Own section':x.name)}</button>`).join('')}</div>
+    <p class="mute small" id="axpNote" style="margin:-4px 0 12px">${T.P.virtual?'A separate Extra workout for this day, apart from your programs.':'Added to this program’s workout for '+esc(when)+'.'}</p>`;
+  sheet(`${pick}<h2>Quick cardio</h2><p class="mute small" style="margin-bottom:10px">Logged as done ${inRun?'for this workout':'for '+esc(when)}.</p>
     <div class="cardio" role="group" aria-label="Cardio machine">${CARDIO.map((n,k)=>`<button class="pchip" data-a="axc" data-v="${n}" aria-pressed="${!k}">${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:10px;align-items:flex-end"><div class="step" style="flex:1"><label class="lab" for="axMin">Time (min)</label><div class="ctl"><button data-a="bump" data-v="axMin:-1" aria-label="1 minute less">−</button><input id="axMin" type="number" inputmode="numeric" min="1" value="15"><button data-a="bump" data-v="axMin:1" aria-label="1 minute more">+</button></div></div>
     <button class="btn pri" style="flex:1;min-height:76px" data-a="cardiook">Log cardio ✓</button></div>
     <input id="axNote" class="txt" style="margin-top:10px" maxlength="120" autocomplete="off" placeholder="Quick note (optional), e.g. incline 8, 3.5 mph" aria-label="Cardio note">
     <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 12px">
-    <h2>Add an exercise</h2><p class="mute small" style="margin-bottom:12px">${inRun?'It goes at the end of this workout.':hist?`Opens ${esc(when)}’s workout at this exercise so you can log its sets.`:`Just for ${esc(when)}’s workout. Your program doesn’t change.`}</p>
+    <h2>Add an exercise</h2><p class="mute small" style="margin-bottom:12px">${inRun?'It goes at the end of this workout.':hist?`Opens ${esc(when)}’s workout at this exercise so you can log its sets.`:`Just for ${esc(when)}’s workout. The program itself doesn’t change.`}</p>
     <div class="stack"><div><label class="lab" for="axName">Exercise</label><input id="axName" class="txt" list="axList" maxlength="60" autocomplete="off" placeholder="e.g. Face pull">${exList()}</div>
     <div class="row"><div style="flex:1"><label class="lab" for="axSets">Sets</label><input id="axSets" class="txt" type="number" inputmode="numeric" min="1" max="20" value="3"></div><div style="flex:1"><label class="lab" for="axReps">Reps</label><input id="axReps" class="txt" value="10" maxlength="12"></div><div style="flex:1"><label class="lab" for="axRest">Rest</label><input id="axRest" class="txt" value="90s" maxlength="8"></div></div>
     <p class="warn" id="axMsg" hidden></p></div>
@@ -1029,7 +1071,7 @@ function addCardio(){
   s.log[k]={ex,set:1,reps:min,weight:null,bw:false,target:min+' min',drop:false,cardio:true,note:row.notes||'',at:s.log[k]?.at||Date.now()};
   // A day that's only cardio counts as a finished workout.
   if(!buildSteps(sessRows(P,date,s)).length){s.finished=true;s.endedAt=s.endedAt||Date.now()}
-  closeSheet();saveSession(s);render();toast(`${had?'Updated':'Logged'} ${ex} · ${min} min`);
+  closeSheet();saveSession(s);if(T.mode==='today')S.selProg=P.id;render();toast(`${had?'Updated':'Logged'} ${ex} · ${min} min`);
 }
 function addExercise(){
   const ex=($('#axName')?.value||'').trim(),msg=$('#axMsg');
@@ -1048,7 +1090,8 @@ function addExercise(){
   if(inRun)S.run.steps=buildSteps(orderRows(S.run.rows.concat(s.extra.filter(r=>!r.cardio)),s));
   // From History: open that day's workout at the new exercise so its sets can be logged.
   if(mode==='history'){startRun(P,date,'history');const k=S.run?S.run.steps.findIndex(x=>x.row.ex===ex):-1;if(k>=0){S.run.s.i=k;saveSession(S.run.s);render()}toast(`Added ${ex}`);return}
-  render();toast(inRun?`Added ${ex} at the end`:`Added ${ex}`);
+  if(mode==='today')S.selProg=P.id;
+  render();toast(inRun?`Added ${ex} at the end`:`Added ${ex} · ${P.virtual?'Extra':P.name}`);
 }
 function flashName(){const e=$('.wname');if(!e)return;e.classList.remove('flash1');void e.offsetWidth;e.classList.add('flash1')}
 function vDone(){
@@ -1056,7 +1099,7 @@ function vDone(){
   const e=entries(s),vol=e.reduce((a,x)=>a+(x.reps||0)*(x.weight||0),0);
   // A cardio-only day's time is the cardio minutes, not how long the app was open.
   const mins=s.past?'–':e.length&&e.every(x=>x.cardio)?e.reduce((a,x)=>a+(Number(x.reps)||0),0):s.endedAt?Math.max(1,Math.round((s.endedAt-s.startedAt)/60000)):0;
-  return {html:`<div style="padding-top:20px"><div class="chip acc">${s.program?esc(s.program)+' · ':''}Week ${s.week} · ${DAYL[s.day]}</div><h1 style="font-size:46px;margin:10px 0 ${s.title?'4px':'18px'}">Workout complete</h1>${s.title?`<p class="wtitle" style="margin-bottom:18px">${esc(s.title)}</p>`:''}
+  return {html:`<div style="padding-top:20px"><div class="chip acc">${s.program?esc(s.program)+' · ':''}${s.prog===XP.id?'':'Week '+s.week+' · '}${DAYL[s.day]}</div><h1 style="font-size:46px;margin:10px 0 ${s.title?'4px':'18px'}">Workout complete</h1>${s.title?`<p class="wtitle" style="margin-bottom:18px">${esc(s.title)}</p>`:''}
   <div class="stats"><div class="card"><div class="lab">Sets</div><div class="big">${e.length}</div></div><div class="card"><div class="lab">Volume</div><div class="big">${Math.round(vol).toLocaleString()}</div><div class="lab">${unit()}</div></div><div class="card"><div class="lab">Time</div><div class="big">${mins}</div><div class="lab">min</div></div></div>
   <div class="card" style="margin-top:14px">${detail(s)}</div></div>`,dock:`<button class="btn pri huge block" data-a="home">Back to ${S.ret==='history'?'history':'today'}</button>`};
 }
@@ -1069,7 +1112,10 @@ function detail(s){
 
 /* ---------- rest timer ---------- */
 let rest=null,actx=null;
-function beep(f,d){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+// Settings: countdown volume 0–100 (default 50, the old fixed level) and how many seconds before the end it starts beeping (0–10, default 3).
+const restVol=()=>{const v=S.settings.restVol;return v==null?50:v};
+const restCount=()=>{const v=S.settings.restCount;return v==null?3:v};
+function beep(f,d){const vol=(restVol()/100)**2;if(!vol)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(vol,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}catch(e){}}
 function startRest(sec,next){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
   rest={end:Date.now()+sec*1000,total:sec,lastTick:null,next};
@@ -1086,7 +1132,7 @@ function tick(){
   $('#restT').textContent=fmtSec(left);
   $('#ring').style.strokeDashoffset=String(653.45*(1-Math.max(0,left)/rest.total));
   const sec=Math.ceil(left);
-  if(sec<=3&&sec>0&&rest.lastTick!==sec){rest.lastTick=sec;beep(660,.12)}
+  if(sec<=restCount()&&sec>0&&rest.lastTick!==sec){rest.lastTick=sec;beep(660,.12)}
   if(left<=0){beep(990,.5);buzz();endRest(true)}
 }
 function endRest(go){
@@ -1114,8 +1160,8 @@ function vHistory(){
     const done=doneOn(k).length,pl=plannedOn(dt);
     cells+=`<button class="cd${done?' done':pl?' planned':''}${k===tk?' today':''}${k===S.selDate?' sel':''}" data-a="seldate" data-v="${k}" aria-label="${k}${done?', workout logged':''}">${d}</button>`}
   const sel=sessList().filter(s=>s.date===S.selDate&&(entries(s).length||(s.extra||[]).length)),sd=pkey(S.selDate);
-  const logged=sel.map(s=>{const P=S.programs[s.prog],open=P&&!isFinished(s,buildSteps(sessRows(P,s.date,s)).length);
-    return `<div class="row"><h2 style="margin:0">${esc(s.program||'Workout')}</h2><span class="spacer"></span><span class="chip${open?'':' acc'}">${open?'In progress':'Done'}</span></div><p class="mute small" style="margin-bottom:6px">${esc(s.title||DAYL[s.day])} · week ${s.week} · ${entries(s).length} sets${s.past?'':s.endedAt?` · ${Math.max(1,Math.round((s.endedAt-s.startedAt)/60000))} min`:' · in progress'}</p>${detail(s)}<div class="row">${open?`<button class="btn" data-a="logday" data-v="${P.id}|${s.date}">Resume</button>`:''}<span class="spacer"></span>${entries(s).length?`<button class="link" data-a="editsess" data-v="${esc(s.key)}" style="margin-right:14px">Edit</button>`:''}<button class="link" data-a="delsess" data-v="${esc(s.key)}">${S.armed===s.key?'Tap again to delete':'Delete'}</button></div>`});
+  const logged=sel.map(s=>{const P=progBy(s.prog),open=P&&!isFinished(s,buildSteps(sessRows(P,s.date,s)).length);
+    return `<div class="row"><h2 style="margin:0">${esc(s.program||'Workout')}</h2><span class="spacer"></span><span class="chip${open?'':' acc'}">${open?'In progress':'Done'}</span></div><p class="mute small" style="margin-bottom:6px">${esc(s.title||DAYL[s.day])}${s.prog===XP.id?'':' · week '+s.week} · ${entries(s).length} sets${s.past?'':s.endedAt?` · ${Math.max(1,Math.round((s.endedAt-s.startedAt)/60000))} min`:' · in progress'}</p>${detail(s)}<div class="row">${open?`<button class="btn" data-a="logday" data-v="${P.id}|${s.date}">Resume</button>`:''}<span class="spacer"></span>${entries(s).length?`<button class="link" data-a="editsess" data-v="${esc(s.key)}" style="margin-right:14px">Edit</button>`:''}<button class="link" data-a="delsess" data-v="${esc(s.key)}">${S.armed===s.key?'Tap again to delete':'Delete'}</button></div>`});
   // Planned workouts for that day that weren't logged.
   const planList=progList().filter(P=>plannedFor(sd,P)&&!sel.some(s=>s.prog===P.id)).map(P=>{
     const w=weekOf(sd,P),rows=rowsFor(dow(sd),w,P),title=dayTitle(P,dow(sd),w),past=S.selDate<tk;
@@ -1401,6 +1447,8 @@ function saveRow(k){
   const nt=nn?` · notes updated on ${nn} other day${nn===1?'':'s'}`:'';
   toast(!old?`Added ${ex}`:n?`Renamed to ${ex} · ${n} logged workout${n===1?'':'s'} updated${nt}`:'Saved'+nt);
 }
+const volTxt=v=>v?v+'%':'Off';
+const cntTxt=n=>n?`Last ${n} second${n===1?'':'s'}`:'Final beep only';
 function vSettings(){
   const ac=accentOf(S.settings.accent);
   return {html:`<h1 style="margin:10px 0 14px">Settings</h1>
@@ -1408,6 +1456,12 @@ function vSettings(){
    <div class="row"><label for="theme" style="flex:1;font-weight:600">Appearance</label><select id="theme" data-a="theme"><option value="system"${(S.settings.theme||'system')==='system'?' selected':''}>Match phone</option><option value="light"${S.settings.theme==='light'?' selected':''}>Light</option><option value="dark"${S.settings.theme==='dark'?' selected':''}>Dark</option></select></div>
    <div class="row"><span style="flex:1;font-weight:600">Colour</span><span class="cursw" style="background:${ac[2]}"></span><span style="font-weight:600">${esc(ac[1])}</span><button class="btn" data-a="colours">Change</button></div>
    <div class="row"><label for="units" style="flex:1;font-weight:600">Weight units</label><select id="units" data-a="units"><option value="lb"${unit()==='lb'?' selected':''}>Pounds (lb)</option><option value="kg"${unit()==='kg'?' selected':''}>Kilograms (kg)</option></select></div></div>
+  <div class="card stack" style="margin-top:14px"><h2>Rest timer</h2>
+   <div><div class="row"><label for="restVol" style="flex:1;font-weight:600">Countdown volume</label><b class="num" id="restVolV">${volTxt(restVol())}</b></div>
+    <input type="range" class="rng" id="restVol" data-a="restvol" min="0" max="100" step="5" value="${restVol()}"></div>
+   <div><div class="row"><label for="restCount" style="flex:1;font-weight:600">Countdown starts</label><b class="num" id="restCountV">${cntTxt(restCount())}</b></div>
+    <input type="range" class="rng" id="restCount" data-a="restcount" min="0" max="10" step="1" value="${restCount()}">
+    <p class="mute small">Beeps once a second for the last few seconds of rest, then a longer beep when it’s over.</p></div></div>
   <div class="card stack" style="margin-top:14px"><h2>Your data</h2><p class="mute small">Everything is stored on this device only. Nothing is uploaded anywhere. Export a CSV now and then as a backup, or to move to a new phone.</p>
    <button class="btn pri block" data-a="exphist">Export workout history (CSV)</button>
    <label class="btn ghost block file">Restore history from CSV<input type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel" data-a="histfile"></label>
@@ -1530,10 +1584,11 @@ document.addEventListener('click',e=>{
   switch(a){
     case 'tab':S.view=v;if(v==='today')S.run=null;render();scrollTo(0,0);break;
     case 'day':S.selDay=Number(v);render();break;
-    case 'start':startRun();break;
+    case 'start':if(S.view==='today')startToday();else startRun();break;
+    case 'startp':{const P=progBy(v);closeSheet();if(P){S.selProg=P.id;startRun(P,selDayKey())}break}
     case 'logpast':{const[id,date]=v.split('|'),P=S.programs[id];if(P)logPastSheet(P,date);break}
     case 'pastsave':savePastLog(v);break;
-    case 'logday':{const[id,date]=v.split('|'),P=S.programs[id];if(P)startRun(P,date,'history');break}
+    case 'logday':{const[id,date]=v.split('|'),P=progBy(id);if(P)startRun(P,date,'history');break}
     case 'addx':addSheet();break;
     case 'stats':statsSheet();break;
     case 'editsess':editSessSheet(v);break;
@@ -1569,6 +1624,8 @@ document.addEventListener('click',e=>{
     case 'addok':addExercise();break;
     case 'nfmt':noteFmt(v);break;
     case 'cardiook':addCardio();break;
+    case 'axp':{S.axProg=v;document.querySelectorAll('.axp .pchip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      const P=progBy(v),n=$('#axpNote');if(n&&P)n.textContent=P.virtual?'A separate Extra workout for this day, apart from your programs.':`Added to ${P.name}’s workout for this day.`;break}
     case 'axc':document.querySelectorAll('.cardio .pchip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));break;
     case 'rmx':{const P=curProg(),s=P&&sessionFor(selDayKey(),S.selDay,P);if(s&&s.extra){const[r]=s.extra.splice(Number(v),1);if(r&&r.cardio)delete s.log[exKey(r.ex)+'#1'];
       if(!s.extra.length&&!entries(s).length&&!s.i)delSession(s.key);else{s.i=Math.min(s.i,buildSteps(sessRows(P,s.date,s)).length);saveSession(s)}}render();break}
@@ -1623,6 +1680,11 @@ document.addEventListener('change',e=>{
     P.name=n;Object.values(S.sessions).forEach(x=>{if(x.prog===P.id)x.program=n});LS.set('sessions',S.sessions);saveMeta();toast('Renamed')}
 });
 document.addEventListener('input',e=>{if(e.target.id==='inW')updatePlates();if(e.target.id==='erNotes')notePrev()});
+// Rest timer sliders: save as you drag, and play a sample beep so you can hear the volume.
+document.addEventListener('input',e=>{const t=e.target,n=Number(t.value);
+  if(t.dataset.a==='restvol'){S.settings.restVol=n;$('#restVolV').textContent=volTxt(n);saveMeta();clearTimeout(beepT);beepT=setTimeout(()=>beep(660,.12),120)}
+  if(t.dataset.a==='restcount'){S.settings.restCount=n;$('#restCountV').textContent=cntTxt(n);saveMeta()}});
+let beepT=0;
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.nbar button'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
   const ta=e.target;if(ta.id!=='erNotes'||e.key!=='Enter'||e.shiftKey||ta.selectionStart!==ta.selectionEnd)return;
@@ -1690,7 +1752,7 @@ function onBack(){
 /* ---------- updates ----------
    The only time the app goes online: on launch (unless turned off) and when you tap "Check for updates",
    it asks GitHub for the latest release. */
-const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.20.0';
+const REPO='NathanGillis/Easy-Gym-Track',APP_VERSION='1.21.0';
 let appVer=APP_VERSION;
 const verParts=v=>String(v||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
 function isNewer(a,b){const x=verParts(a),y=verParts(b);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
